@@ -134,6 +134,7 @@ export const detailSidebarDe = {
       cardType: "Kartentyp",
       typeColorAll: "Typfarbe (alle {name})",
       fields: {
+        showTypeOnCard: "Kartentyp",
         showDescriptionOnCard: "Beschreibung",
         showAttributesOnCard: "Attribute",
         showMethodsOnCard: "Methoden",

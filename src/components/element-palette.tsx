@@ -432,18 +432,18 @@ export function ElementPalette({ onSelectType, onRequestHelp, onHide }: ElementP
         onPointerDown={(e) => beginFixedDrag(type, e)}
         onContextMenu={(e) => openTypeHelp(type, e)}
         className={[
-          "min-w-0 w-full cursor-grab truncate border text-left font-medium transition active:cursor-grabbing",
-          compact ? "rounded-md px-2 py-1 text-[0.68rem]" : "rounded-md px-2 py-1.5 text-[0.72rem]",
-          active
-            ? "ring-2 ring-[var(--accent)] ring-offset-1 ring-offset-[var(--panel-solid)]"
-            : "opacity-90 hover:opacity-100",
-          hidden ? "opacity-40 saturate-50" : "",
+          "e2-palette-type min-w-0 w-full cursor-grab truncate border text-left font-medium active:cursor-grabbing",
+          compact ? "rounded-sm px-2 py-1 text-[0.68rem]" : "rounded-sm px-2 py-1.5 text-[0.72rem]",
+          active ? "is-active ring-1 ring-[var(--accent)] ring-offset-1 ring-offset-[var(--panel-solid)]" : "",
+          hidden ? "is-hidden" : "",
         ].join(" ")}
-        style={{
-          backgroundColor: style.fill,
-          borderColor: style.stroke,
-          color: style.ink,
-        }}
+        style={
+          {
+            "--e2-type-fill": style.fill,
+            "--e2-type-stroke": style.stroke,
+            "--e2-type-ink": style.ink,
+          } as React.CSSProperties
+        }
         title={
           hidden
             ? t("panels.paletteShowType", { type: typeLabel })
@@ -469,18 +469,18 @@ export function ElementPalette({ onSelectType, onRequestHelp, onHide }: ElementP
           onPointerDown={(e) => beginCustomDrag(customType, e)}
           onContextMenu={(e) => openTypeHelp("customCard", e)}
           className={[
-            "flex min-w-0 flex-1 cursor-grab flex-col border text-left transition active:cursor-grabbing",
-            "rounded-md px-2 py-1",
-            active
-              ? "ring-2 ring-[var(--accent)] ring-offset-1 ring-offset-[var(--panel-solid)]"
-              : "opacity-90 hover:opacity-100",
-            hidden ? "opacity-40 saturate-50" : "",
+            "e2-palette-type flex min-w-0 flex-1 cursor-grab flex-col border text-left active:cursor-grabbing",
+            "rounded-sm px-2 py-1",
+            active ? "is-active ring-1 ring-[var(--accent)] ring-offset-1 ring-offset-[var(--panel-solid)]" : "",
+            hidden ? "is-hidden" : "",
           ].join(" ")}
-          style={{
-            backgroundColor: style.fill,
-            borderColor: style.stroke,
-            color: style.ink,
-          }}
+          style={
+            {
+              "--e2-type-fill": style.fill,
+              "--e2-type-stroke": style.stroke,
+              "--e2-type-ink": style.ink,
+            } as React.CSSProperties
+          }
           title={
             hidden
               ? t("panels.paletteShowType", { type: displayName })

@@ -2,6 +2,7 @@ import { cardWebLinkLines } from "@/lib/card-web-links";
 import { isCloudElementType, type ElementType, type StormElement } from "@/types/storm-element";
 
 export const ON_CARD_DISPLAY_FIELDS = [
+  { key: "showTypeOnCard", label: "Kartentyp" },
   { key: "showDescriptionOnCard", label: "Beschreibung" },
   { key: "showAttributesOnCard", label: "Attribute" },
   { key: "showMethodsOnCard", label: "Methoden" },
@@ -50,6 +51,11 @@ export function typeHasOnCardMethods(type: ElementType): boolean {
   return METHOD_CARD_TYPES.has(type);
 }
 
+/** Type caption on the card defaults to on; `showTypeOnCard: false` hides it. */
+export function cardShowsTypeCaption(el: StormElement): boolean {
+  return el.metadata?.showTypeOnCard !== false;
+}
+
 /** Description is on the card by default; `showDescriptionOnCard: false` hides it. */
 export function cardShowsDescription(el: StormElement): boolean {
   if (!el.description?.trim()) return false;
@@ -58,6 +64,9 @@ export function cardShowsDescription(el: StormElement): boolean {
 
 /** Checkbox/menu state for an on-card field (description defaults to on). */
 export function isOnCardFieldEnabled(el: StormElement, key: OnCardDisplayKey): boolean {
+  if (key === "showTypeOnCard") {
+    return el.metadata?.showTypeOnCard !== false;
+  }
   if (key === "showDescriptionOnCard") {
     return el.metadata?.showDescriptionOnCard !== false;
   }

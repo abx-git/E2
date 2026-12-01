@@ -52,6 +52,7 @@ export const contextMenuEn = {
     startDefault: "Start",
     endDefault: "End",
     addElement: "Add element ({type})",
+    createElementHere: "Create element…",
     pasteClipboard: "Paste clipboard ({count})",
     openDetailNamed: "Open detail view ({name})",
     createDetailView: "Create detail view",

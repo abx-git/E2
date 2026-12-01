@@ -618,82 +618,44 @@ export function ElementDetailSidebar({
         />
       </Field>
 
-      <CollapsibleSection title={t("detailSidebar.appearance.sectionTitle")} defaultOpen>
-        <Field label={t("detailSidebar.appearance.elementType")}>
-          <select
-            className="dock-field"
-            value={selectedElement.type}
-            onChange={(e) => {
-              const newType = e.target.value as ElementType;
-              if (newType === selectedElement.type) return;
-              const typedMeta = pickMetadataForType(selectedElement.metadata, newType) ?? {};
-              const appearance = pickCardAppearanceMetadata(selectedElement.metadata) ?? {};
-              updateElement(selectedElement.id, {
-                type: newType,
-                metadata: { ...typedMeta, ...appearance },
-              });
-            }}
-          >
-            {typeOptions.map((type) => (
-              <option key={type} value={type}>
-                {elementTypeLabel(t, type)}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <CardAppearanceControls
-          element={selectedElement}
-          style={style}
-          noteColors={noteColors}
-          onMetadataChange={(metadata) =>
-            updateElement(selectedElement.id, { metadata })
-          }
-        />
-      </CollapsibleSection>
-
-      <div className="space-y-1">
-        <p className="text-[0.72rem] font-medium text-[var(--muted)]">
-          {t("detailSidebar.fields.description")}
-        </p>
-        <div className="rounded-lg border border-[var(--border)] bg-[var(--control)] px-2.5 py-2 text-xs text-[var(--text)]">
-          {selectedElement.description?.trim() ? (
-            <DescriptionMarkdownContent markdown={selectedElement.description} compact />
-          ) : (
-            <p className="italic text-[var(--muted)]">{t("detailSidebar.description.none")}</p>
-          )}
-        </div>
-        <button
-          type="button"
-          className="dock-control flex w-full items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium"
-          onClick={() => setDescriptionEditorOpen(true)}
+      <Field label={t("detailSidebar.appearance.elementType")}>
+        <select
+          className="dock-field"
+          value={selectedElement.type}
+          onChange={(e) => {
+            const newType = e.target.value as ElementType;
+            if (newType === selectedElement.type) return;
+            const typedMeta = pickMetadataForType(selectedElement.metadata, newType) ?? {};
+            const appearance = pickCardAppearanceMetadata(selectedElement.metadata) ?? {};
+            updateElement(selectedElement.id, {
+              type: newType,
+              metadata: { ...typedMeta, ...appearance },
+            });
+          }}
         >
-          <Pencil className="h-3.5 w-3.5" aria-hidden />
-          {t("detailSidebar.description.openWysiwyg")}
-        </button>
-        <DescriptionEditorDialog
-          open={descriptionEditorOpen}
-          elementId={selectedElement.id}
-          elementLabel={selectedElement.label}
-          markdown={selectedElement.description ?? ""}
-          onClose={() => setDescriptionEditorOpen(false)}
-          onSave={(md) => updateElement(selectedElement.id, { description: md })}
-        />
-      </div>
-
-      {selectedElement.type === "hotspot" ? (
-        <HotspotMeasuresActions element={selectedElement} />
-      ) : null}
+          {typeOptions.map((type) => (
+            <option key={type} value={type}>
+              {elementTypeLabel(t, type)}
+            </option>
+          ))}
+        </select>
+      </Field>
 
       <CollapsibleSection
         title={t("detailSidebar.onCard.sectionTitle")}
-        defaultOpen={cardFlagsActive || selectedElement.type === "note"}
+        defaultOpen
         hint={cardFlagsActive ? t("detailSidebar.active") : undefined}
+        prominent
       >
-        <div className="flex flex-col gap-1.5 text-xs text-[var(--text)]">
+        <div className="grid grid-cols-1 gap-1 text-xs text-[var(--text)]">
           {onCardDisplayFieldsForType(selectedElement.type).map(({ key }) => (
-            <label key={key} className="flex items-center gap-2">
+            <label
+              key={key}
+              className="flex cursor-pointer items-center gap-2 rounded-sm px-1 py-0.5 hover:bg-[var(--control-hover)]"
+            >
               <input
                 type="checkbox"
+                className="accent-[var(--accent)]"
                 checked={isOnCardFieldEnabled(selectedElement, key)}
                 onChange={(e) =>
                   updateElement(selectedElement.id, {
@@ -865,6 +827,51 @@ export function ElementDetailSidebar({
             })()}
           </div>
         )}
+      </CollapsibleSection>
+
+      <div className="space-y-1.5 border-t border-[var(--border)]/60 pt-2">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-[0.68rem] font-semibold uppercase tracking-wide text-[var(--muted)]">
+            {t("detailSidebar.fields.description")}
+          </p>
+          <button
+            type="button"
+            className="rounded-sm px-1.5 py-0.5 text-[0.65rem] font-medium text-[var(--accent)] hover:bg-[var(--control-hover)]"
+            onClick={() => setDescriptionEditorOpen(true)}
+          >
+            {t("detailSidebar.description.openWysiwyg")}
+          </button>
+        </div>
+        <div className="rounded-sm border border-[var(--border)]/80 bg-[var(--control)]/40 px-2 py-1.5 text-xs text-[var(--text)]">
+          {selectedElement.description?.trim() ? (
+            <DescriptionMarkdownContent markdown={selectedElement.description} compact />
+          ) : (
+            <p className="italic text-[var(--muted)]">{t("detailSidebar.description.none")}</p>
+          )}
+        </div>
+        <DescriptionEditorDialog
+          open={descriptionEditorOpen}
+          elementId={selectedElement.id}
+          elementLabel={selectedElement.label}
+          markdown={selectedElement.description ?? ""}
+          onClose={() => setDescriptionEditorOpen(false)}
+          onSave={(md) => updateElement(selectedElement.id, { description: md })}
+        />
+      </div>
+
+      {selectedElement.type === "hotspot" ? (
+        <HotspotMeasuresActions element={selectedElement} />
+      ) : null}
+
+      <CollapsibleSection title={t("detailSidebar.appearance.sectionTitle")} defaultOpen={false}>
+        <CardAppearanceControls
+          element={selectedElement}
+          style={style}
+          noteColors={noteColors}
+          onMetadataChange={(metadata) =>
+            updateElement(selectedElement.id, { metadata })
+          }
+        />
       </CollapsibleSection>
 
       <CollapsibleSection
@@ -2035,35 +2042,49 @@ function CollapsibleSection({
   title,
   defaultOpen = false,
   hint,
+  prominent = false,
   children,
 }: {
   title: string;
   defaultOpen?: boolean;
   hint?: string;
+  prominent?: boolean;
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <div className="rounded-md border border-[var(--border)]/70 bg-[var(--control)]/20">
+    <div
+      className={[
+        "border-t border-[var(--border)]/60",
+        prominent ? "pt-1" : "",
+      ].join(" ")}
+    >
       <button
         type="button"
-        className="flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-[0.72rem] font-medium text-[var(--muted)] hover:text-[var(--text)]"
+        className={[
+          "flex w-full items-center gap-2 py-2 text-left transition-colors hover:text-[var(--text)]",
+          prominent
+            ? "text-[0.72rem] font-semibold text-[var(--text)]"
+            : "text-[0.68rem] font-medium uppercase tracking-wide text-[var(--muted)]",
+        ].join(" ")}
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
       >
         <ChevronDown
           className={[
-            "size-3.5 shrink-0 transition-transform",
+            "size-3.5 shrink-0 transition-transform opacity-70",
             open ? "rotate-0" : "-rotate-90",
           ].join(" ")}
           aria-hidden
         />
         <span className="flex-1">{title}</span>
-        {hint && !open && (
-          <span className="text-[0.65rem] font-normal text-[var(--accent)]">{hint}</span>
-        )}
+        {hint && !open ? (
+          <span className="text-[0.65rem] font-normal normal-case tracking-normal text-[var(--accent)]">
+            {hint}
+          </span>
+        ) : null}
       </button>
-      {open && <div className="space-y-2 border-t border-[var(--border)]/60 px-2.5 py-2">{children}</div>}
+      {open ? <div className="space-y-2 pb-2">{children}</div> : null}
     </div>
   );
 }
@@ -2089,8 +2110,8 @@ function DockPanel({
         e.stopPropagation();
       }}
     >
-      <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] px-4 py-3">
-        <h2 className="text-sm font-semibold tracking-tight text-[var(--text)]">{title}</h2>
+      <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] px-3 py-2.5">
+        <h2 className="text-[0.82rem] font-semibold tracking-tight text-[var(--text)]">{title}</h2>
         {onHelp && (
           <button
             type="button"
@@ -2102,7 +2123,7 @@ function DockPanel({
           </button>
         )}
       </div>
-      <div className="space-y-3 p-4">{children}</div>
+      <div className="space-y-2 px-3 py-2.5">{children}</div>
     </div>
   );
 }

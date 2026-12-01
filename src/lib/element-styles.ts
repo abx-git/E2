@@ -58,9 +58,9 @@ export function elementCardShapePresentation(
     }
     return { className: "", borderRadiusPx: elementPillCornerRadiusPx(width, height) };
   }
-  if (shape === "wide") return { className: "rounded-md" };
-  if (shape === "rectangle") return { className: "rounded-sm" };
-  return { className: "rounded-lg" };
+  if (shape === "wide") return { className: "rounded-sm" };
+  if (shape === "rectangle") return { className: "rounded-none" };
+  return { className: "rounded-sm" };
 }
 
 /** Soft post-it pastels — shared by palette buttons and canvas stickies. */

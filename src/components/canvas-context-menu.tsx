@@ -96,7 +96,13 @@ import {
 import { resolveDefaultActionsViewId } from "@/lib/measure-hotspot-ui";
 import { isActionsView, isCanvasBoardView } from "@/lib/storm-json";
 import { useStormBoardStore } from "@/store/storm-board-store";
-import { supportsArchDrilldown, type NoteColorId } from "@/types/storm-element";
+import {
+  partitionPaletteTypes,
+  supportsArchDrilldown,
+  type ElementType,
+  type NoteColorId,
+} from "@/types/storm-element";
+import { getAllowedTypesForPhase } from "@/lib/facilitator-phases";
 import { RELATION_TYPES, CONTEXT_MAP_PATTERNS, type RelationType, type ContextMapPattern } from "@/types/storm-relation";
 import { resolveBoardConnectorStrokeStyle } from "@/lib/board-connector-style";
 import {
@@ -230,6 +236,13 @@ export function CanvasContextMenu({
   const pinNotesToConnectorWaypoint = useStormBoardStore((s) => s.pinNotesToConnectorWaypoint);
   const unpinNotesFromConnector = useStormBoardStore((s) => s.unpinNotesFromConnector);
   const isMobile = useIsMobileLayout();
+  const modelingMode = useStormBoardStore((s) => s.modelingMode);
+  const workshopFormat = useStormBoardStore((s) => s.workshopFormat);
+  const facilitatorEnabled = useStormBoardStore((s) => s.facilitatorEnabled);
+  const facilitatorPhase = useStormBoardStore((s) => s.facilitatorPhase);
+  const customCardTypes = useStormBoardStore((s) => s.customCardTypes);
+  const setPaletteType = useStormBoardStore((s) => s.setPaletteType);
+  const setPaletteCustomTypeId = useStormBoardStore((s) => s.setPaletteCustomTypeId);
 
   const canvasViewActive = Boolean(
     views.some((v) => v.id === activeViewId && isCanvasBoardView(v)),
@@ -1694,16 +1707,57 @@ export function CanvasContextMenu({
       </>
     );
   } else {
+    const allowedCreateTypes = getAllowedTypesForPhase(
+      modelingMode,
+      workshopFormat,
+      facilitatorPhase,
+      facilitatorEnabled,
+    );
+    const { modeling: modelingPalette, annotations: annotationPalette } =
+      partitionPaletteTypes(allowedCreateTypes);
+    const fixedCreateTypes = modelingPalette.filter((type) => type !== "customCard");
+    const placeElementAtClick = (type: ElementType, customTypeId?: string) => {
+      setPaletteType(type);
+      if (type === "customCard" && customTypeId) {
+        setPaletteCustomTypeId(customTypeId);
+        addElement(type, target.worldX, target.worldY, undefined, { customTypeId });
+      } else {
+        addElement(type, target.worldX, target.worldY);
+      }
+    };
+
     body = (
       <>
         <Header title={t("contextMenu.canvas")} subtitle={t("contextMenu.quickActions")} />
+        <Submenu label={t("contextMenu.createElementHere")}>
+          {fixedCreateTypes.map((type) => (
+            <Item
+              key={type}
+              label={elementTypeLabel(t, type)}
+              onClick={() => run(() => placeElementAtClick(type))}
+            />
+          ))}
+          {annotationPalette.map((type) => (
+            <Item
+              key={type}
+              label={elementTypeLabel(t, type)}
+              onClick={() => run(() => placeElementAtClick(type))}
+            />
+          ))}
+          {modelingMode === "freeform" &&
+            customCardTypes.map((ct) => (
+              <Item
+                key={ct.id}
+                label={ct.name.trim() || t("panels.customTypeFallbackName")}
+                onClick={() => run(() => placeElementAtClick("customCard", ct.id))}
+              />
+            ))}
+        </Submenu>
         <Item
           label={t("contextMenu.addElement", {
             type: elementTypeShortLabel(t, paletteType),
           })}
-          onClick={() =>
-            run(() => addElement(paletteType, target.worldX, target.worldY))
-          }
+          onClick={() => run(() => placeElementAtClick(paletteType))}
         />
         {clipboard && !isClipboardEmpty(clipboard) && (
           <Item

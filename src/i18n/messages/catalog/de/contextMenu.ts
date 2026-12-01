@@ -52,6 +52,7 @@ export const contextMenuDe = {
     startDefault: "Start",
     endDefault: "Ende",
     addElement: "Element hinzufügen ({type})",
+    createElementHere: "Element erstellen…",
     pasteClipboard: "Zwischenablage einfügen ({count})",
     openDetailNamed: "Detail-Sicht öffnen ({name})",
     createDetailView: "Detail-Sicht erstellen",

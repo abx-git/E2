@@ -277,6 +277,8 @@ export interface ElementMetadata {
   /** @deprecated Migrated from old arc42Section stickies; ignored by UI. */
   arc42SectionNumber?: number;
 
+  /** Sticky: Kartentyp-Zeile auf der Karte. Standard an; `false` blendet aus. */
+  showTypeOnCard?: boolean;
   /** Sticky: Beschreibung auf der Karte. Default an, wenn Text vorhanden; `false` blendet aus. */
   showDescriptionOnCard?: boolean;
   /** Sticky: Attribute / Kriterien auf der Karte anzeigen. */

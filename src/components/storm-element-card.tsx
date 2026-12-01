@@ -33,6 +33,7 @@ import {
   cardMethodLines,
   cardShowsDescription,
   cardShowsDetails,
+  cardShowsTypeCaption,
 } from "@/lib/card-preview";
 import {
   cardWebLinkHref,
@@ -165,6 +166,7 @@ export function StormElementCard({
       ? resolveRegionPaint("boundedContext", elementToBoundedContext(element)!)
       : null;
   const typeCaption = elementCardTypeCaption(t, element, customCardTypes);
+  const showTypeCaption = cardShowsTypeCaption(element);
   const noteLike = isNoteLike(element.type);
   const linkReady = isLink && linkHasTarget(element);
   const imageReady = isImage && imageHasSource(element);
@@ -750,7 +752,7 @@ export function StormElementCard({
       <div
         data-storm-element-card
         className={[
-          "relative flex h-full w-full border px-2 py-1 shadow-sm transition-shadow",
+          "relative flex h-full w-full border px-2 py-1 shadow-[0_1px_0_rgba(0,0,0,0.04)] transition-[box-shadow,border-color]",
           noteCompactCollapsed ? "items-center justify-center px-0 py-0" : "",
           isLink && !editing
             ? "flex-row items-center gap-2 overflow-hidden"
@@ -773,7 +775,7 @@ export function StormElementCard({
             : "",
           !inActiveMode && dimmed ? "outline outline-1 outline-dashed outline-[var(--muted)]" : "",
           isBoundary ? "border-2" : "",
-          isLink && linkReady ? "hover:shadow-md" : "",
+          isLink && linkReady ? "hover:shadow-[0_2px_8px_rgba(0,0,0,0.08)]" : "",
         ].join(" ")}
         style={{
           ...shapeStyle,
@@ -868,7 +870,9 @@ export function StormElementCard({
         ) : null}
         {isImage && !editing ? (
           <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden">
-            <span className={[typeCaptionClass, "px-0.5"].join(" ")}>{typeCaption}</span>
+            {showTypeCaption ? (
+              <span className={[typeCaptionClass, "px-0.5"].join(" ")}>{typeCaption}</span>
+            ) : null}
             <button
               type="button"
               className={[
@@ -906,7 +910,7 @@ export function StormElementCard({
           </div>
         ) : isLink && !editing ? (
           <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden">
-            <span className={typeCaptionClass}>{typeCaption}</span>
+            {showTypeCaption ? <span className={typeCaptionClass}>{typeCaption}</span> : null}
             <div className="mt-0.5 flex min-h-0 flex-1 flex-row items-center gap-2 overflow-hidden">
             <button
               type="button"
@@ -960,12 +964,14 @@ export function StormElementCard({
         ) : (
           <>
         <div className={boundaryTextInset ? "w-full shrink-0 pl-7" : "contents"}>
-        <span
-          className={typeCaptionClass}
-          style={captionInk ? { color: captionInk } : undefined}
-        >
-          {typeCaption}
-        </span>
+        {showTypeCaption ? (
+          <span
+            className={typeCaptionClass}
+            style={captionInk ? { color: captionInk } : undefined}
+          >
+            {typeCaption}
+          </span>
+        ) : null}
         {editing ? (
           noteLike ? (
             <textarea

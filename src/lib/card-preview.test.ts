@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { cardAttributeLines, cardMethodLines, cardShowsDescription, cardShowsDetails, isOnCardFieldEnabled, onCardDisplayFieldsForType } from "@/lib/card-preview";
+import {
+  cardAttributeLines,
+  cardMethodLines,
+  cardShowsDescription,
+  cardShowsDetails,
+  cardShowsTypeCaption,
+  isOnCardFieldEnabled,
+  onCardDisplayFieldsForType,
+} from "@/lib/card-preview";
 import type { StormElement } from "@/types/storm-element";
 
 function el(partial: Partial<StormElement> & Pick<StormElement, "type">): StormElement {
@@ -49,6 +57,20 @@ describe("card-preview", () => {
     ).toBe(false);
   });
 
+  it("shows type caption on the card unless explicitly hidden", () => {
+    expect(cardShowsTypeCaption(el({ type: "domainEvent" }))).toBe(true);
+    expect(
+      cardShowsTypeCaption(el({ type: "domainEvent", metadata: { showTypeOnCard: false } })),
+    ).toBe(false);
+    expect(isOnCardFieldEnabled(el({ type: "domainEvent" }), "showTypeOnCard")).toBe(true);
+    expect(
+      isOnCardFieldEnabled(
+        el({ type: "domainEvent", metadata: { showTypeOnCard: false } }),
+        "showTypeOnCard",
+      ),
+    ).toBe(false);
+  });
+
   it("shows a description on the card unless explicitly hidden", () => {
     const withText = el({ type: "domainEvent", description: "Wichtig" });
     expect(cardShowsDescription(withText)).toBe(true);
@@ -91,21 +113,25 @@ describe("card-preview", () => {
 
   it("offers only enterable on-card field types", () => {
     expect(onCardDisplayFieldsForType("domainEvent").map((f) => f.key)).toEqual([
+      "showTypeOnCard",
       "showDescriptionOnCard",
       "showWebLinksOnCard",
     ]);
     expect(onCardDisplayFieldsForType("entity").map((f) => f.key)).toEqual([
+      "showTypeOnCard",
       "showDescriptionOnCard",
       "showAttributesOnCard",
       "showMethodsOnCard",
       "showWebLinksOnCard",
     ]);
     expect(onCardDisplayFieldsForType("valueObject").map((f) => f.key)).toEqual([
+      "showTypeOnCard",
       "showDescriptionOnCard",
       "showAttributesOnCard",
       "showWebLinksOnCard",
     ]);
     expect(onCardDisplayFieldsForType("note").map((f) => f.key)).toEqual([
+      "showTypeOnCard",
       "showDescriptionOnCard",
       "showWebLinksOnCard",
     ]);
