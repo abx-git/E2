@@ -399,7 +399,12 @@ export function StormBoard() {
       const progressMark = progressMarkFromDigit(e.key);
       if (progressMark) {
         const s = useStormBoardStore.getState();
-        if (s.selectedElementIds.length === 0 && !s.selectedRelationId) return;
+        if (
+          s.selectedElementIds.length === 0 &&
+          !s.selectedRelationId &&
+          !s.selectedConnectorId
+        )
+          return;
         e.preventDefault();
         applyProgressMark(progressMark);
         return;

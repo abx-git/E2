@@ -18,6 +18,7 @@ import {
 } from "@/lib/embed-board-load";
 import type { BoardImportPayload } from "@/lib/storm-json";
 import { isActionsView } from "@/lib/storm-json";
+import { useProgressMarkKeyboardShortcuts } from "@/hooks/use-progress-mark-keyboard";
 import { useStormBoardStore } from "@/store/storm-board-store";
 
 export type BoardEmbedShellProps = {
@@ -70,6 +71,8 @@ export function BoardEmbedShell({
   const [fullscreen, setFullscreen] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busy, setBusy] = useState(Boolean(src));
+
+  useProgressMarkKeyboardShortcuts(!loadError);
 
   const loadFromProps = useCallback(async () => {
     setLoadError(null);
