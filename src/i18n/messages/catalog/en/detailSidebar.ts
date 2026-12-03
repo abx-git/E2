@@ -131,6 +131,9 @@ export const detailSidebarEn = {
       noteCompact: "Compact",
       noteExpanded: "Full card",
       noteCompactViewDefault: "View default",
+      noteVariant: "Note variant",
+      noteVariantStandard: "Note (default)",
+      noteVariantDraft: "Draft note (dashed border)",
       cardType: "Card type",
       typeColorAll: "Type color (all {name})",
       fields: {

@@ -19,7 +19,7 @@ export interface ElementStyleClipboard {
   metadata: ElementMetadata;
 }
 
-const NOTE_STYLE_KEYS: (keyof ElementMetadata)[] = ["noteColor"];
+const NOTE_STYLE_KEYS: (keyof ElementMetadata)[] = ["noteColor", "noteVariant"];
 
 export function styleMetadataHasContent(meta: ElementMetadata | undefined): boolean {
   if (!meta) return false;

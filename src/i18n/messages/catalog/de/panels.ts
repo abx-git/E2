@@ -100,6 +100,8 @@ export const panelsDe = {
     paletteShowType: "„{type}“ auf dem Board wieder einblenden",
     paletteNotesCompactOn: "Sicht-Standard: Notizen kompakt (Info-Symbol, Mouseover zeigt Karte)",
     paletteNotesCompactOff: "Sicht-Standard: Notizen immer als volle Karte",
+    noteDraftBadge: "Entwurf",
+    paletteDraftNote: "Entwurfs-Notiz",
     paletteNotesCompactAll: "Alle Notizen kompakt",
     paletteNotesExpandedAll: "Alle Notizen voll",
     paletteNotesUseViewDefault: "Alle: Sicht-Standard",

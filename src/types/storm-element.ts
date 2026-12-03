@@ -167,6 +167,8 @@ export interface ElementMetadata {
   hotspotPriority?: HotspotPriority;
   /** Background preset for `note` elements. */
   noteColor?: NoteColorId;
+  /** Notiz: `standard` (Standard) oder `draft` (Entwurf, gestrichelter Rahmen). */
+  noteVariant?: "standard" | "draft";
   /** Note pinned to a connector waypoint (moves with the bend). */
   noteConnectorPin?: {
     connectorId: string;

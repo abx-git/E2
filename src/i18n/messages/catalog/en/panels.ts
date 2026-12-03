@@ -99,6 +99,8 @@ export const panelsEn = {
     paletteShowType: "Show “{type}” on the board again",
     paletteNotesCompactOn: "View default: compact notes (info icon; hover shows full card)",
     paletteNotesCompactOff: "View default: always show full note cards",
+    noteDraftBadge: "Draft",
+    paletteDraftNote: "Draft note",
     paletteNotesCompactAll: "All notes compact",
     paletteNotesExpandedAll: "All notes full size",
     paletteNotesUseViewDefault: "All notes: use view default",

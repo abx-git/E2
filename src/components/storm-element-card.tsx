@@ -67,6 +67,7 @@ import { HighlightedText } from "@/components/highlighted-text";
 import { elementCardTypeCaption, elementTypeLabel, useT } from "@/i18n";
 import { resolveCardPaint } from "@/lib/card-appearance";
 import { resolveNoteColor } from "@/lib/note-colors";
+import { isDraftNote, isLegacyDefaultNote } from "@/lib/note-variant";
 import { NOTE_COMPACT_SIZE_PX, resolveNoteCompactLayout } from "@/lib/note-compact";
 import { useIsCoarsePointer } from "@/lib/use-media-query";
 import {
@@ -148,6 +149,8 @@ export function StormElementCard({
   const [draft, setDraft] = useState(element.label);
   const updateElement = useStormBoardStore((s) => s.updateElement);
   const isNote = element.type === "note";
+  const isDraftNoteCard = isDraftNote(element);
+  const isLegacyNoteCard = isLegacyDefaultNote(element);
   const isInstruction = element.type === "instruction";
   const isLink = element.type === "link";
   const isImage = element.type === "image";
@@ -783,13 +786,15 @@ export function StormElementCard({
           borderColor: regionPaint ? regionPaint.borderColor : colors.border,
           color: cardInk,
           borderStyle:
-            isNote ||
+            isDraftNoteCard ||
+            isLegacyNoteCard ||
             isWhitebox ||
             isLayoutRegion ||
             (isLink && !linkReady) ||
             (isImage && !imageReady)
               ? "dashed"
               : undefined,
+          borderWidth: isDraftNoteCard ? 2 : undefined,
           borderLeftWidth: isInstruction ? 4 : undefined,
         }}
         title={
@@ -970,6 +975,11 @@ export function StormElementCard({
             style={captionInk ? { color: captionInk } : undefined}
           >
             {typeCaption}
+            {isDraftNoteCard ? (
+              <span className="ml-1 rounded border border-dashed border-current/40 px-1 py-px text-[0.55rem] font-semibold uppercase tracking-wide opacity-80">
+                {t("panels.noteDraftBadge")}
+              </span>
+            ) : null}
           </span>
         ) : null}
         {editing ? (

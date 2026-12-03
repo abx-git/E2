@@ -131,6 +131,9 @@ export const detailSidebarDe = {
       noteCompact: "Kompakt",
       noteExpanded: "Volle Karte",
       noteCompactViewDefault: "Standard der Sicht",
+      noteVariant: "Notiz-Variante",
+      noteVariantStandard: "Notiz (wie bisher)",
+      noteVariantDraft: "Entwurfs-Notiz (gestrichelt)",
       cardType: "Kartentyp",
       typeColorAll: "Typfarbe (alle {name})",
       fields: {

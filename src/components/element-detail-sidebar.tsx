@@ -28,6 +28,7 @@ import {
 import { isTypingTarget } from "@/lib/keyboard-input-guard";
 import { normalizeRotationDegrees } from "@/lib/element-rotation";
 import { NOTE_COLOR_IDS, NOTE_COLORS, resolveNoteColor } from "@/lib/note-colors";
+import { patchNoteVariantMetadata, type NoteVariant } from "@/lib/note-variant";
 import { resolveNoteCompactLayout } from "@/lib/note-compact";
 import { connectorToCanvasLine } from "@/lib/board-connector-migrate";
 import { resolveBoardConnectorStrokeStyle } from "@/lib/board-connector-style";
@@ -705,6 +706,47 @@ export function ElementDetailSidebar({
               })}
             </div>
             <div className="mt-3">
+              <p className="mb-1.5 text-[0.65rem] font-medium text-[var(--muted)]">
+                {t("detailSidebar.onCard.noteVariant")}
+              </p>
+              <div className="mb-3 flex flex-col gap-1">
+                {(
+                  [
+                    {
+                      value: "standard" as const,
+                      label: t("detailSidebar.onCard.noteVariantStandard"),
+                      active:
+                        (selectedElement.metadata?.noteVariant ?? "standard") !== "draft",
+                    },
+                    {
+                      value: "draft" as const,
+                      label: t("detailSidebar.onCard.noteVariantDraft"),
+                      active: selectedElement.metadata?.noteVariant === "draft",
+                    },
+                  ] as Array<{ value: NoteVariant; label: string; active: boolean }>
+                ).map((opt) => (
+                  <label
+                    key={opt.value}
+                    className="flex cursor-pointer items-center gap-2 rounded-md px-1 py-1 text-xs hover:bg-[var(--control-hover)]"
+                  >
+                    <input
+                      type="radio"
+                      name="note-variant"
+                      className="accent-[var(--accent)]"
+                      checked={opt.active}
+                      onChange={() =>
+                        updateElement(selectedElement.id, {
+                          metadata: patchNoteVariantMetadata(
+                            selectedElement.metadata,
+                            opt.value,
+                          ),
+                        })
+                      }
+                    />
+                    {opt.label}
+                  </label>
+                ))}
+              </div>
               <p className="mb-1.5 text-[0.65rem] font-medium text-[var(--muted)]">
                 {t("detailSidebar.onCard.noteDisplay")}
               </p>

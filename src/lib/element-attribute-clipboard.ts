@@ -49,7 +49,7 @@ const UNIVERSAL_METADATA_KEYS: (keyof ElementMetadata)[] = [
 ];
 
 const METADATA_KEYS_BY_TYPE: Partial<Record<ElementType, (keyof ElementMetadata)[]>> = {
-  note: ["noteColor"],
+  note: ["noteColor", "noteVariant"],
   customCard: ["customTypeId"],
   hotspot: ["hotspotStatus", "hotspotPriority"],
   domainEvent: ["eventSchema", "isRecurring"],

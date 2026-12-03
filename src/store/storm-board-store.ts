@@ -401,7 +401,7 @@ export interface StormBoardState {
     x: number,
     y: number,
     label?: string,
-    options?: { customTypeId?: string },
+    options?: { customTypeId?: string; noteVariant?: "standard" | "draft" },
   ) => string;
   addCustomCardType: (partial?: Partial<Pick<CustomCardType, "name" | "fill" | "stroke" | "ink">>) => string;
   updateCustomCardType: (
@@ -644,7 +644,11 @@ function createElement(
   y: number,
   label?: string,
   zIndex = 0,
-  options?: { customTypeId?: string; customTypeName?: string },
+  options?: {
+    customTypeId?: string;
+    customTypeName?: string;
+    noteVariant?: "standard" | "draft";
+  },
 ): StormElement {
   const dims = elementDimensions(type);
   const customLabel =
@@ -667,7 +671,12 @@ function createElement(
     metadata: type === "hotspot"
       ? { hotspotStatus: "open", hotspotPriority: "medium" }
       : type === "note"
-        ? { noteColor: "cream" }
+        ? {
+            noteColor: "cream",
+            ...(options?.noteVariant && options.noteVariant !== "standard"
+              ? { noteVariant: options.noteVariant }
+              : {}),
+          }
         : type === "customCard"
           ? { customTypeId: options?.customTypeId }
           : type === "subdomain"
@@ -1625,6 +1634,7 @@ export const useStormBoardStore = create<StormBoardState>((set, get) => ({
       const el = createElement(type, x, y, label, zIndex, {
         customTypeId: customDef?.id,
         customTypeName: customDef?.name,
+        noteVariant: options?.noteVariant,
       });
       if (type === "boundedContext") {
         el.metadata = { ...el.metadata, regionColor: "#dbeafe" };

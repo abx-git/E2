@@ -264,6 +264,7 @@ export function ElementPalette({ onSelectType, onRequestHelp, onHide }: ElementP
     kind: "fixed" | "custom";
     type: ElementType;
     customTypeId?: string;
+    noteVariant?: "draft";
     startX: number;
     startY: number;
     active: boolean;
@@ -282,7 +283,12 @@ export function ElementPalette({ onSelectType, onRequestHelp, onHide }: ElementP
     ? customCardTypes.find((t) => t.id === editingTypeId) ?? null
     : null;
 
-  const dropFixedOnCanvas = (type: ElementType, clientX: number, clientY: number) => {
+  const dropFixedOnCanvas = (
+    type: ElementType,
+    clientX: number,
+    clientY: number,
+    noteVariant?: "draft",
+  ) => {
     const canvas = document.querySelector<HTMLElement>("[data-storm-canvas]");
     const rect = canvas?.getBoundingClientRect();
     if (!rect) return;
@@ -297,7 +303,7 @@ export function ElementPalette({ onSelectType, onRequestHelp, onHide }: ElementP
 
     setPaletteType(type);
     onSelectType(type);
-    addElement(type, x, y);
+    addElement(type, x, y, undefined, noteVariant === "draft" ? { noteVariant: "draft" } : undefined);
   };
 
   const dropCustomOnCanvas = (customType: CustomCardType, clientX: number, clientY: number) => {
@@ -319,12 +325,16 @@ export function ElementPalette({ onSelectType, onRequestHelp, onHide }: ElementP
     addElement("customCard", x, y, undefined, { customTypeId: customType.id });
   };
 
-  const beginFixedDrag = (type: ElementType, e: React.PointerEvent) => {
+  const beginFixedDrag = (
+    type: ElementType,
+    e: React.PointerEvent,
+    noteVariant?: "draft",
+  ) => {
     if (e.button !== 0) return;
     e.preventDefault();
     const startX = e.clientX;
     const startY = e.clientY;
-    dragRef.current = { kind: "fixed", type, startX, startY, active: false };
+    dragRef.current = { kind: "fixed", type, startX, startY, active: false, noteVariant };
 
     const onMove = (ev: PointerEvent) => {
       const drag = dragRef.current;
@@ -356,7 +366,7 @@ export function ElementPalette({ onSelectType, onRequestHelp, onHide }: ElementP
       }
 
       if (!isPointerOverStormCanvas(ev.clientX, ev.clientY)) return;
-      dropFixedOnCanvas(type, ev.clientX, ev.clientY);
+      dropFixedOnCanvas(type, ev.clientX, ev.clientY, drag.noteVariant);
     };
 
     window.addEventListener("pointermove", onMove);
@@ -589,6 +599,22 @@ export function ElementPalette({ onSelectType, onRequestHelp, onHide }: ElementP
             </div>
             {annotations.includes("note") ? (
               <div className="mt-1.5 space-y-0.5 border-t border-dashed border-[var(--border)] pt-1.5">
+                <button
+                  type="button"
+                  onPointerDown={(e) => beginFixedDrag("note", e, "draft")}
+                  onContextMenu={(e) => openTypeHelp("note", e)}
+                  className="e2-palette-type mb-1 min-w-0 w-full cursor-grab rounded-sm border border-dashed px-2 py-1 text-left text-[0.68rem] font-medium active:cursor-grabbing"
+                  style={
+                    {
+                      "--e2-type-fill": ELEMENT_STYLES.note.fill,
+                      "--e2-type-stroke": ELEMENT_STYLES.note.stroke,
+                      "--e2-type-ink": ELEMENT_STYLES.note.ink,
+                    } as React.CSSProperties
+                  }
+                  aria-label={t("panels.paletteDraftNote")}
+                >
+                  {t("panels.paletteDraftNote")}
+                </button>
                 <div className="flex flex-col gap-0.5">
                   <button
                     type="button"
