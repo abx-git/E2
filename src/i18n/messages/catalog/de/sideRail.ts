@@ -7,5 +7,7 @@ export const sideRailDe = {
     glossary: "Glossary",
     bookmarks: "Lesezeichen",
     facilitator: "Facilitator",
+    collapseTools: "Board-Werkzeuge einklappen",
+    expandTools: "Board-Werkzeuge aufklappen",
   },
 } as const;

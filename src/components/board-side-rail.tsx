@@ -3,6 +3,8 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import {
   Bookmark,
+  ChevronDown,
+  ChevronUp,
   ClipboardList,
   BookOpen,
   CheckSquare,
@@ -40,6 +42,7 @@ import type { ElementType, WorkshopFormat } from "@/types/storm-element";
 import type { RelationType } from "@/types/storm-relation";
 
 const STORAGE_KEY = "e2.side-rail.tab";
+const STORAGE_TOOLS_EXPANDED_KEY = "e2.side-rail.tools-expanded";
 
 type RailTabId =
   | "clipboard"
@@ -92,6 +95,23 @@ function readStoredTab(): RailTabId | null {
 function writeStoredTab(id: RailTabId) {
   try {
     sessionStorage.setItem(STORAGE_KEY, id);
+  } catch {
+    /* ignore */
+  }
+}
+
+function readToolsExpanded(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return sessionStorage.getItem(STORAGE_TOOLS_EXPANDED_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function writeToolsExpanded(expanded: boolean) {
+  try {
+    sessionStorage.setItem(STORAGE_TOOLS_EXPANDED_KEY, expanded ? "1" : "0");
   } catch {
     /* ignore */
   }
@@ -201,6 +221,24 @@ export function BoardSideRailContent({
   ]);
 
   const [preferredTab, setPreferredTab] = useState<RailTabId | null>(() => readStoredTab());
+  const [toolsExpanded, setToolsExpanded] = useState(() => readToolsExpanded());
+
+  const setToolsExpandedPersisted = (expanded: boolean) => {
+    setToolsExpanded(expanded);
+    writeToolsExpanded(expanded);
+  };
+
+  const inspectorPaneClass = toolsExpanded
+    ? touchFriendly
+      ? "max-h-[45%]"
+      : "max-h-[55%]"
+    : "min-h-0 flex-1";
+
+  const measurePaneClass = toolsExpanded
+    ? touchFriendly
+      ? "max-h-[50%]"
+      : "max-h-[55%]"
+    : "min-h-0 flex-1";
 
   const activeTab = useMemo(() => {
     if (preferredTab && tabs.some((t) => t.id === preferredTab)) return preferredTab;
@@ -224,7 +262,7 @@ export function BoardSideRailContent({
         <div
           className={[
             "flex min-h-0 flex-col overflow-hidden border-b border-[var(--border)]",
-            touchFriendly ? "max-h-[50%]" : "max-h-[55%]",
+            measurePaneClass,
           ].join(" ")}
         >
           <ActionDetailDock
@@ -239,7 +277,7 @@ export function BoardSideRailContent({
         <div
           className={[
             "flex min-h-0 flex-col overflow-hidden border-b border-[var(--border)]",
-            touchFriendly ? "max-h-[45%]" : "max-h-[55%]",
+            inspectorPaneClass,
           ].join(" ")}
         >
           <div className="min-h-0 flex-1 overflow-y-auto">
@@ -251,62 +289,108 @@ export function BoardSideRailContent({
         </div>
       )}
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-        <div
-          className="flex shrink-0 items-center gap-0.5 border-b border-[var(--border)] px-1.5 py-1"
-          role="tablist"
-          aria-label={t("sideRail.tools")}
-        >
-          {tabs.map((tab) => {
-            const Icon = tab.icon;
-            const selected = tab.id === activeTab;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={selected}
-                title={tab.label}
-                aria-label={
-                  tab.badge != null ? `${tab.label} (${tab.badge})` : tab.label
-                }
-                onClick={() => selectTab(tab.id)}
-                className={[
-                  "relative flex items-center justify-center rounded-md transition",
-                  tabBtnClass,
-                  selected
-                    ? "bg-[var(--control)] text-[var(--text)]"
-                    : "text-[var(--muted)] hover:bg-[var(--control-hover)] hover:text-[var(--text)]",
-                  !touchFriendly && "flex-1",
-                ].join(" ")}
+      <section
+        className={[
+          "flex min-h-0 flex-col overflow-hidden",
+          toolsExpanded ? "flex-1 border-t border-[var(--border)]" : "shrink-0 border-t border-[var(--border)]",
+        ].join(" ")}
+        aria-label={t("sideRail.tools")}
+      >
+        {toolsExpanded ? (
+          <>
+            <div className="flex shrink-0 items-center gap-0.5 border-b border-[var(--border)] px-1.5 py-1">
+              <div
+                className="flex min-w-0 flex-1 items-center gap-0.5"
+                role="tablist"
+                aria-label={t("sideRail.tools")}
               >
-                <Icon className={tabIconClass} aria-hidden />
-                {tab.badge != null && (
-                  <span className="absolute right-0.5 top-0.5 min-w-[0.9rem] rounded bg-[var(--accent)] px-0.5 text-center text-[9px] font-semibold leading-4 text-white">
-                    {tab.badge > 99 ? "99+" : tab.badge}
-                  </span>
-                )}
+                {tabs.map((tab) => {
+                  const Icon = tab.icon;
+                  const selected = tab.id === activeTab;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={selected}
+                      title={tab.label}
+                      aria-label={
+                        tab.badge != null ? `${tab.label} (${tab.badge})` : tab.label
+                      }
+                      onClick={() => selectTab(tab.id)}
+                      className={[
+                        "relative flex items-center justify-center rounded-md transition",
+                        tabBtnClass,
+                        selected
+                          ? "bg-[var(--control)] text-[var(--text)]"
+                          : "text-[var(--muted)] hover:bg-[var(--control-hover)] hover:text-[var(--text)]",
+                        !touchFriendly && "flex-1",
+                      ].join(" ")}
+                    >
+                      <Icon className={tabIconClass} aria-hidden />
+                      {tab.badge != null && (
+                        <span className="absolute right-0.5 top-0.5 min-w-[0.9rem] rounded bg-[var(--accent)] px-0.5 text-center text-[9px] font-semibold leading-4 text-white">
+                          {tab.badge > 99 ? "99+" : tab.badge}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+              <button
+                type="button"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[var(--muted)] hover:bg-[var(--control-hover)] hover:text-[var(--text)]"
+                title={t("sideRail.collapseTools")}
+                aria-label={t("sideRail.collapseTools")}
+                aria-expanded
+                onClick={() => setToolsExpandedPersisted(false)}
+              >
+                <ChevronDown className="size-4" aria-hidden />
               </button>
-            );
-          })}
-        </div>
+            </div>
 
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden" role="tabpanel">
-          <div className="shrink-0 px-3 pb-0 pt-2.5">
-            <h3 className="group-label">{activeLabel}</h3>
-          </div>
-          <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3 pt-1.5">
-            {activeTab === "clipboard" && <ClipboardPanel embedded />}
-            {activeTab === "todos" && <ActionItemsPanel embedded />}
-            {activeTab === "hotspots" && <HotspotList embedded />}
-            {activeTab === "glossary" && <GlossaryPanel embedded />}
-            {activeTab === "bookmarks" && <BookmarksPanel embedded />}
-            {activeTab === "facilitator" && (
-              <FacilitatorPanel embedded onRequestHelpPhase={onRequestHelpPhase} />
-            )}
-          </div>
-        </div>
-      </div>
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden" role="tabpanel">
+              <div className="shrink-0 px-3 pb-0 pt-2.5">
+                <h3 className="group-label">{activeLabel}</h3>
+              </div>
+              <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3 pt-1.5">
+                {activeTab === "clipboard" && <ClipboardPanel embedded />}
+                {activeTab === "todos" && <ActionItemsPanel embedded />}
+                {activeTab === "hotspots" && <HotspotList embedded />}
+                {activeTab === "glossary" && <GlossaryPanel embedded />}
+                {activeTab === "bookmarks" && <BookmarksPanel embedded />}
+                {activeTab === "facilitator" && (
+                  <FacilitatorPanel embedded onRequestHelpPhase={onRequestHelpPhase} />
+                )}
+              </div>
+            </div>
+          </>
+        ) : (
+          <button
+            type="button"
+            className={[
+              "flex w-full shrink-0 items-center gap-2 px-3 text-left text-[var(--muted)] hover:bg-[var(--control-hover)] hover:text-[var(--text)]",
+              touchFriendly ? "py-3" : "py-2",
+            ].join(" ")}
+            title={t("sideRail.expandTools")}
+            aria-label={t("sideRail.expandTools")}
+            aria-expanded={false}
+            onClick={() => setToolsExpandedPersisted(true)}
+          >
+            <ChevronUp className="size-4 shrink-0" aria-hidden />
+            <span className="group-label min-w-0 flex-1 truncate text-[var(--text)]">
+              {t("sideRail.tools")}
+            </span>
+            {clipboardCount + openTodoCount > 0 ? (
+              <span className="shrink-0 rounded-full bg-[var(--accent)] px-1.5 text-[10px] font-semibold leading-5 text-white">
+                {clipboardCount + openTodoCount > 99
+                  ? "99+"
+                  : clipboardCount + openTodoCount}
+              </span>
+            ) : null}
+          </button>
+        )}
+      </section>
     </>
   );
 }

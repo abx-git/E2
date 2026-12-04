@@ -7,5 +7,7 @@ export const sideRailEn = {
     glossary: "Glossary",
     bookmarks: "Bookmarks",
     facilitator: "Facilitator",
+    collapseTools: "Collapse board tools",
+    expandTools: "Expand board tools",
   },
 } as const;
