@@ -54,8 +54,7 @@ export function ProgressMarkGlyph({
     case "working":
       return (
         <svg {...common}>
-          <circle cx="8" cy="8" r="5.2" />
-          <path d="M8 5v3.2l2.2 1.4" />
+          <path d="M10.4 2.8a2.8 2.8 0 0 0-3.8 3.8L3.5 10.7a1.4 1.4 0 1 0 2 2l3.1-3.1a2.8 2.8 0 0 0 3.8-3.8" />
         </svg>
       );
     case "neu":
@@ -168,17 +167,14 @@ function ProgressMarkSvgPaths({ mark }: { mark: ProgressMark }) {
       );
     case "working":
       return (
-        <>
-          <circle cx="6" cy="6" r="4.2" fill="none" stroke={stroke} strokeWidth={1.75} />
-          <path
-            d="M6 3.6v2.6l1.8 1.1"
-            fill="none"
-            stroke={stroke}
-            strokeWidth={1.75}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </>
+        <path
+          d="M7.8 2.1a2.1 2.1 0 0 0-2.85 2.85L2.6 8.05a1.05 1.05 0 1 0 1.5 1.5l2.35-2.35a2.1 2.1 0 0 0 2.85-2.85"
+          fill="none"
+          stroke={stroke}
+          strokeWidth={1.75}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
       );
     case "neu":
       return (
