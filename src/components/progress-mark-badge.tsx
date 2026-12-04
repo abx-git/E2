@@ -67,6 +67,20 @@ export function ProgressMarkGlyph({
           />
         </svg>
       );
+    case "paused":
+      return (
+        <svg {...common}>
+          <path d="M5.5 4.5v7" />
+          <path d="M10.5 4.5v7" />
+        </svg>
+      );
+    case "locked":
+      return (
+        <svg {...common}>
+          <path d="M5.5 7.2V5.5a2.5 2.5 0 0 1 5 0V7.2" />
+          <path d="M4.8 7.8h6.4v5.2H4.8z" />
+        </svg>
+      );
   }
 }
 
@@ -182,6 +196,32 @@ function ProgressMarkSvgPaths({ mark }: { mark: ProgressMark }) {
           d="M6 1.6l1 2.5 2.7.25-2.1 1.8.7 2.6L6 7.6 3.7 8.75l.7-2.6-2.1-1.8 2.7-.25z"
           fill={stroke}
         />
+      );
+    case "paused":
+      return (
+        <>
+          <path d="M4.2 3.5v5" fill="none" stroke={stroke} strokeWidth={2} strokeLinecap="round" />
+          <path d="M7.8 3.5v5" fill="none" stroke={stroke} strokeWidth={2} strokeLinecap="round" />
+        </>
+      );
+    case "locked":
+      return (
+        <>
+          <path
+            d="M4.2 5.5V4.2a1.8 1.8 0 0 1 3.6 0V5.5"
+            fill="none"
+            stroke={stroke}
+            strokeWidth={1.75}
+            strokeLinecap="round"
+          />
+          <path
+            d="M3.6 5.9h4.8v3.9H3.6z"
+            fill="none"
+            stroke={stroke}
+            strokeWidth={1.75}
+            strokeLinejoin="round"
+          />
+        </>
       );
   }
 }

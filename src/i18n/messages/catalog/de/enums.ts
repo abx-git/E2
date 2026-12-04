@@ -99,6 +99,8 @@ export const enumsDe = {
     question: "?",
     working: "Arbeit",
     neu: "Neu",
+    paused: "Pause",
+    locked: "Sperre",
   },
   progressMarkLabel: {
     ok: "OK — erledigt / freigegeben",
@@ -106,6 +108,8 @@ export const enumsDe = {
     question: "? — Klärung offen",
     working: "In Arbeit",
     neu: "Neu",
+    paused: "Angehalten — vorübergehend pausiert",
+    locked: "Gesperrt — nicht bearbeitbar",
   },
   elementType: {
     domainEvent: "Domain Event",

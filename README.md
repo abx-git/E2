@@ -155,7 +155,7 @@ Stickies already on the board remain visible when switching modes — elements f
 
 Elements can be connected (canvas **Connect**, arrow on sticky, or right-click → start relation).
 
-**Undo/Redo:** app bar or ⌘Z / Ctrl+Z (undo) and ⌘⇧Z / Ctrl+Y (redo). **Duplicate:** ⌘D / Ctrl+D (selection). **Edit status** (cards & connectors, badge with icon): ⌘/Ctrl+1 OK · +2 ! · +3 ? · +4 In progress · +5 New (again = remove). Dragging a group counts as one step. History is not stored in `.e2.json`.
+**Undo/Redo:** app bar or ⌘Z / Ctrl+Z (undo) and ⌘⇧Z / Ctrl+Y (redo). **Duplicate:** ⌘D / Ctrl+D (selection). **Edit status** (cards & connectors, badge with icon): ⌘/Ctrl+1 OK · +2 ! · +3 ? · +4 In progress · +5 New · +6 Paused · +7 Locked (again = remove). Dragging a group counts as one step. History is not stored in `.e2.json`.
 
 | Type | Meaning (UI) |
 |-----|----------------|

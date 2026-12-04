@@ -6,7 +6,9 @@ describe("progressMarkFromDigit", () => {
   it("mappt Zifferntasten 1–5", () => {
     expect(progressMarkFromDigit("1")).toBe("ok");
     expect(progressMarkFromDigit("5")).toBe("neu");
-    expect(progressMarkFromDigit("6")).toBeNull();
+    expect(progressMarkFromDigit("6")).toBe("paused");
+    expect(progressMarkFromDigit("7")).toBe("locked");
+    expect(progressMarkFromDigit("8")).toBeNull();
   });
 });
 

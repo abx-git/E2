@@ -265,8 +265,8 @@
     },
     "progressMark": {
       "type": "string",
-      "enum": ["ok", "attention", "question", "working", "neu", "pending"],
-      "description": "Optionaler Bearbeitungsstand: OK / ! / ? / In Arbeit / Neu (Ctrl+1–5). Legacy: pending ≡ working."
+      "enum": ["ok", "attention", "question", "working", "neu", "paused", "locked", "pending"],
+      "description": "Optionaler Bearbeitungsstand: OK / ! / ? / In Arbeit / Neu / Angehalten / Gesperrt (Ctrl+1–7). Legacy: pending ≡ working."
     },
     "elementMetadata": {
       "type": "object",

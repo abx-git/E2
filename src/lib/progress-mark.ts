@@ -1,6 +1,6 @@
 /**
  * Optional progress / review marks on elements and connectors.
- * Ctrl+1…5 — same key again clears.
+ * Ctrl+1…7 — same key again clears.
  */
 
 export const PROGRESS_MARKS = [
@@ -9,18 +9,25 @@ export const PROGRESS_MARKS = [
   "question",
   "working",
   "neu",
+  "paused",
+  "locked",
 ] as const;
 export type ProgressMark = (typeof PROGRESS_MARKS)[number];
 
 /** Legacy value from earlier builds — treated as `working`. */
 export type LegacyProgressMark = ProgressMark | "pending";
 
-export const PROGRESS_MARK_BY_DIGIT: Record<"1" | "2" | "3" | "4" | "5", ProgressMark> = {
+export const PROGRESS_MARK_BY_DIGIT: Record<
+  "1" | "2" | "3" | "4" | "5" | "6" | "7",
+  ProgressMark
+> = {
   "1": "ok",
   "2": "attention",
   "3": "question",
   "4": "working",
   "5": "neu",
+  "6": "paused",
+  "7": "locked",
 };
 
 export const PROGRESS_MARK_SHORT: Record<ProgressMark, string> = {
@@ -29,6 +36,8 @@ export const PROGRESS_MARK_SHORT: Record<ProgressMark, string> = {
   question: "?",
   working: "Arbeit",
   neu: "Neu",
+  paused: "Pause",
+  locked: "Sperre",
 };
 
 export const PROGRESS_MARK_LABEL: Record<ProgressMark, string> = {
@@ -37,6 +46,8 @@ export const PROGRESS_MARK_LABEL: Record<ProgressMark, string> = {
   question: "? — Klärung offen",
   working: "In Arbeit",
   neu: "Neu",
+  paused: "Angehalten",
+  locked: "Gesperrt",
 };
 
 export const PROGRESS_MARK_SHORTCUT: Record<ProgressMark, string> = {
@@ -45,6 +56,8 @@ export const PROGRESS_MARK_SHORTCUT: Record<ProgressMark, string> = {
   question: "Ctrl+3",
   working: "Ctrl+4",
   neu: "Ctrl+5",
+  paused: "Ctrl+6",
+  locked: "Ctrl+7",
 };
 
 /** Compact badge colors for canvas overlays. */
@@ -57,6 +70,8 @@ export const PROGRESS_MARK_STYLE: Record<
   question: { bg: "#2563eb", fg: "#ffffff", border: "#1d4ed8" },
   working: { bg: "#d97706", fg: "#ffffff", border: "#b45309" },
   neu: { bg: "#7c3aed", fg: "#ffffff", border: "#6d28d9" },
+  paused: { bg: "#64748b", fg: "#ffffff", border: "#475569" },
+  locked: { bg: "#1f2937", fg: "#ffffff", border: "#111827" },
 };
 
 export function isProgressMark(value: unknown): value is ProgressMark {
@@ -65,7 +80,9 @@ export function isProgressMark(value: unknown): value is ProgressMark {
     value === "attention" ||
     value === "question" ||
     value === "working" ||
-    value === "neu"
+    value === "neu" ||
+    value === "paused" ||
+    value === "locked"
   );
 }
 
@@ -85,7 +102,15 @@ export function toggleProgressMark(
 }
 
 export function progressMarkFromDigit(key: string): ProgressMark | null {
-  if (key === "1" || key === "2" || key === "3" || key === "4" || key === "5") {
+  if (
+    key === "1" ||
+    key === "2" ||
+    key === "3" ||
+    key === "4" ||
+    key === "5" ||
+    key === "6" ||
+    key === "7"
+  ) {
     return PROGRESS_MARK_BY_DIGIT[key];
   }
   return null;

@@ -13,7 +13,9 @@ describe("progress-mark", () => {
     expect(progressMarkFromDigit("3")).toBe("question");
     expect(progressMarkFromDigit("4")).toBe("working");
     expect(progressMarkFromDigit("5")).toBe("neu");
-    expect(progressMarkFromDigit("6")).toBeNull();
+    expect(progressMarkFromDigit("6")).toBe("paused");
+    expect(progressMarkFromDigit("7")).toBe("locked");
+    expect(progressMarkFromDigit("8")).toBeNull();
   });
 
   it("normalizes legacy pending to working", () => {
