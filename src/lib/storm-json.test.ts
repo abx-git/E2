@@ -314,6 +314,7 @@ describe("facilitator-phases", () => {
       "domainEvent",
       "note",
       "instruction",
+      "image",
       "swimlane",
       "boundedContext",
     ]);
@@ -321,7 +322,7 @@ describe("facilitator-phases", () => {
 
   it("allows ES catalog when facilitator off", () => {
     const allowed = getAllowedTypesForPhase("eventStorming", "bigPicture", 0, false);
-    expect(allowed.length).toBe(15);
+    expect(allowed.length).toBe(16);
   });
 
   it("uses DDD catalog in DDD free mode", () => {
@@ -338,6 +339,7 @@ describe("facilitator-phases", () => {
       "note",
       "instruction",
       "hotspot",
+      "image",
       "swimlane",
       "boundedContext",
     ]);
@@ -359,6 +361,7 @@ describe("facilitator-phases", () => {
       "note",
       "instruction",
       "hotspot",
+      "image",
       "swimlane",
       "boundedContext",
     ]);
@@ -371,6 +374,7 @@ describe("facilitator-phases", () => {
       "domainEvent",
       "note",
       "instruction",
+      "image",
       "swimlane",
       "boundedContext",
     ]);
@@ -383,6 +387,7 @@ describe("facilitator-phases", () => {
       "note",
       "instruction",
       "hotspot",
+      "image",
       "swimlane",
       "boundedContext",
     ]);
@@ -397,6 +402,7 @@ describe("facilitator-phases", () => {
       "processEnd",
       "note",
       "instruction",
+      "image",
       "swimlane",
       "boundedContext",
     ]);
@@ -430,6 +436,7 @@ describe("facilitator-phases", () => {
       "note",
       "instruction",
       "link",
+      "image",
       "swimlane",
       "boundedContext",
     ]);
@@ -439,6 +446,7 @@ describe("facilitator-phases", () => {
       "instruction",
       "hotspot",
       "link",
+      "image",
       "swimlane",
       "boundedContext",
     ]);
@@ -449,6 +457,7 @@ describe("facilitator-phases", () => {
       "instruction",
       "hotspot",
       "link",
+      "image",
       "swimlane",
       "boundedContext",
     ]);

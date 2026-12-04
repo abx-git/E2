@@ -127,7 +127,7 @@ describe("view-export", () => {
     expect(snap).not.toBeNull();
     expect(snap!.views).toHaveLength(1);
     expect(snap!.views[0]!.id).toBe("view-a");
-    expect(snap!.views[0]!.elements).toHaveLength(3);
+    expect(snap!.views[0]!.elements).toHaveLength(5);
     expect(snap!.activeViewId).toBe("view-a");
     expect(snap!.glossary).toEqual(doc.glossary);
     expect(snap!.workshopMode).toBe(false);

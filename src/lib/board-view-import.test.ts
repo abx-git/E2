@@ -54,10 +54,14 @@ describe("remapBoardViewIds", () => {
     expect(remapped.name).toBe("Importiert");
     expect(remapped.elements[0]!.id).not.toBe("e1");
     expect(remapped.elements[1]!.id).not.toBe("e2");
-    expect(remapped.swimlanes[0]!.id).not.toBe("s1");
-    expect(remapped.boundedContexts[0]!.id).not.toBe("bc1");
-    expect(remapped.elements[0]!.swimlaneId).toBe(remapped.swimlanes[0]!.id);
-    expect(remapped.elements[0]!.boundedContextId).toBe(remapped.boundedContexts[0]!.id);
+    expect(remapped.swimlanes).toEqual([]);
+    expect(remapped.boundedContexts).toEqual([]);
+    const laneEl = remapped.elements.find((e) => e.type === "swimlane");
+    const bcEl = remapped.elements.find((e) => e.type === "boundedContext");
+    expect(laneEl?.id).not.toBe("s1");
+    expect(bcEl?.id).not.toBe("bc1");
+    expect(remapped.elements[0]!.swimlaneId).toBe(laneEl?.id);
+    expect(remapped.elements[0]!.boundedContextId).toBe(bcEl?.id);
     expect(remapped.relations).toHaveLength(1);
     expect(remapped.relations[0]!.sourceId).toBe(remapped.elements[1]!.id);
     expect(remapped.relations[0]!.targetId).toBe(remapped.elements[0]!.id);
