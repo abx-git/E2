@@ -3,10 +3,13 @@ import { describe, expect, it } from "vitest";
 import {
   applyOverviewAfterBoundedContextDetailCreate,
   buildBoardViewFromBoundedContextPayload,
+  buildDetailViewFromBoundedContextSlice,
   extractBoundedContextInternalForDetailView,
   extractBoundedContextViewPayload,
   resolveBoundedContextDetailView,
   resolveBoundedContextViewNavigation,
+  sliceBoundedContextForDetailView,
+  stripParentViewAfterBoundedContextMove,
 } from "@/lib/bounded-context-view";
 import { createEmptyBoardView, normalizeBoardView, type CanvasBoardView } from "@/lib/storm-json";
 import type { BoardConnector } from "@/types/board-connector";
@@ -127,6 +130,81 @@ describe("bounded-context-view", () => {
     expect(internal!.payload.relations).toHaveLength(0);
     expect(internal!.payload.boundedContexts.map((b) => b.id)).toEqual(["bc1"]);
     expect(internal!.movedElementIds).toEqual(new Set(["a"]));
+  });
+
+  it("slice move places internal connectors in the child and rehomes external ones on parent", () => {
+    const bcEl: StormElement = {
+      id: "bc1",
+      type: "boundedContext",
+      label: "Orders",
+      x: 0,
+      y: 0,
+      width: 400,
+      height: 300,
+    };
+    const innerA: StormElement = {
+      id: "a",
+      type: "domainEvent",
+      label: "A",
+      x: 20,
+      y: 20,
+      width: 100,
+      height: 50,
+      boundedContextId: "bc1",
+    };
+    const innerB: StormElement = {
+      id: "b",
+      type: "command",
+      label: "B",
+      x: 120,
+      y: 20,
+      width: 100,
+      height: 50,
+      boundedContextId: "bc1",
+    };
+    const outside: StormElement = {
+      id: "c",
+      type: "actor",
+      label: "C",
+      x: 500,
+      y: 0,
+      width: 80,
+      height: 40,
+    };
+    const internalConnector: BoardConnector = {
+      id: "c-internal",
+      source: { attach: "element", id: "a" },
+      target: { attach: "element", id: "b" },
+    };
+    const externalConnector: BoardConnector = {
+      id: "c-external",
+      source: { attach: "element", id: "c" },
+      target: { attach: "element", id: "a" },
+    };
+    const view = normalizeBoardView({
+      id: "v0",
+      name: "Overview",
+      elements: [bcEl, innerA, innerB, outside],
+      connectors: [internalConnector, externalConnector],
+    });
+    const slice = sliceBoundedContextForDetailView(view, "bc1");
+    expect(slice).not.toBeNull();
+    expect(slice!.connectors.map((c) => c.id)).toEqual(["c-internal"]);
+    expect(slice!.elements.map((e) => e.id).sort()).toEqual(["a", "b"]);
+
+    const child = buildDetailViewFromBoundedContextSlice(slice!, {
+      id: "v-child",
+      name: "Orders",
+      modelingMode: "domainDrivenDesign",
+      workshopFormat: "free",
+    });
+    expect(child.connectors).toHaveLength(1);
+    expect(child.elements.filter((e) => e.type !== "boundedContext")).toHaveLength(2);
+
+    const parent = stripParentViewAfterBoundedContextMove(view, slice!, "bc1");
+    expect(parent.elements.map((e) => e.id).sort()).toEqual(["bc1", "c"]);
+    expect(parent.connectors).toHaveLength(1);
+    expect(parent.connectors[0]!.target).toEqual({ attach: "boundedContext", id: "bc1" });
   });
 
   it("rehomes external connectors and relations onto the BC on the overview", () => {

@@ -5,16 +5,25 @@ import {
 } from "@/lib/board-clipboard";
 import {
   boundsForClipboardPayload,
+  buildLinkedDetailViewFromSlice,
   detailViewPasteTarget,
   initialViewportForDetailView,
 } from "@/lib/selection-linked-view";
-import { createEmptyBoardView, type BoardView, type CanvasBoardView } from "@/lib/storm-json";
+import { collectCustomCardTypesForElements } from "@/lib/custom-card-types";
+import { createEmptyBoardView, normalizeBoardView, type BoardView, type CanvasBoardView } from "@/lib/storm-json";
 import {
+  applyContainmentAssignments,
   boundedContextBounds,
   elementIdsInBoundedContext,
   rectFullyContains,
+  resolveBoundedContextId,
 } from "@/lib/region-containment";
-import { deriveBoundedContextsFromElements } from "@/lib/region-elements";
+import {
+  deriveBoundedContextsFromElements,
+  deriveSwimlanesFromElements,
+  isLayoutRegionElementType,
+} from "@/lib/region-elements";
+import { elementBounds } from "@/lib/selection-geometry";
 import type { BoardConnector, ConnectorEndpoint } from "@/types/board-connector";
 import type { BoundedContext, ModelingMode, StormElement, Swimlane, WorkshopFormat } from "@/types/storm-element";
 import type { ContextRelation, StormRelation } from "@/types/storm-relation";
@@ -189,6 +198,128 @@ export function resolveBoundedContextOnCanvas(
   );
 }
 
+function connectorBothEndsInMoveSet(
+  c: BoardConnector,
+  contentElementIds: Set<string>,
+  nestedBcIds: Set<string>,
+): boolean {
+  const inSet = (ep: ConnectorEndpoint): boolean => {
+    if (ep.attach === "element") {
+      return contentElementIds.has(ep.id) || nestedBcIds.has(ep.id);
+    }
+    if (ep.attach === "boundedContext") return nestedBcIds.has(ep.id);
+    return false;
+  };
+  if (c.source.attach === "point" || c.target.attach === "point") return false;
+  return inSet(c.source) && inSet(c.target);
+}
+
+/**
+ * Build a canvas slice to move from parent → child: content elements, nested BCs,
+ * internal relations/connectors, and BC shells for the detail view (not the parent BC element).
+ */
+export function sliceBoundedContextForDetailView(
+  view: CanvasBoardView,
+  bcId: string,
+): CanvasBoardView | null {
+  const contexts = boundedContextsOnCanvas(view.elements);
+  const swimlanes = deriveSwimlanesFromElements(view.elements);
+  const bc = resolveBoundedContextOnCanvas(bcId, view.elements, view.boundedContexts);
+  if (!bc) return null;
+
+  const outer = boundedContextBounds(bc);
+  const nestedBcs = contexts.filter(
+    (b) => b.id !== bcId && rectFullyContains(outer, boundedContextBounds(b)),
+  );
+  const nestedBcIds = new Set(nestedBcs.map((b) => b.id));
+  const moveBcIds = new Set([bcId, ...nestedBcIds]);
+
+  const settled = applyContainmentAssignments(view.elements, swimlanes, contexts);
+  const contentElementIds = new Set<string>();
+  for (const el of settled) {
+    if (isLayoutRegionElementType(el.type)) continue;
+    if (el.id === bcId || nestedBcIds.has(el.id)) continue;
+    if (el.boundedContextId === bcId || resolveBoundedContextId(el, contexts) === bcId) {
+      contentElementIds.add(el.id);
+      continue;
+    }
+    if (rectFullyContains(outer, elementBounds(el))) contentElementIds.add(el.id);
+  }
+
+  const sliceElementIds = new Set<string>([
+    ...contentElementIds,
+    ...nestedBcIds,
+  ]);
+  const selectedElements = view.elements.filter((e) => sliceElementIds.has(e.id));
+  if (selectedElements.length === 0 && nestedBcs.length === 0) {
+    // Allow empty detail (only BC shell in child).
+  }
+
+  const selectedRelations = view.relations.filter(
+    (r) => contentElementIds.has(r.sourceId) && contentElementIds.has(r.targetId),
+  );
+  const selectedConnectors = view.connectors.filter((c) =>
+    connectorBothEndsInMoveSet(c, contentElementIds, nestedBcIds),
+  );
+  const selectedContextRelations = view.contextRelations.filter(
+    (r) => moveBcIds.has(r.sourceContextId) && moveBcIds.has(r.targetContextId),
+  );
+
+  const cleanedElements = selectedElements.map((el) => {
+    const next = structuredClone(el);
+    next.swimlaneId = undefined;
+    if (next.boundedContextId && !moveBcIds.has(next.boundedContextId)) {
+      next.boundedContextId = undefined;
+    }
+    if (next.aggregateId && !contentElementIds.has(next.aggregateId)) {
+      next.aggregateId = undefined;
+    }
+    if (next.subdomainId && !contentElementIds.has(next.subdomainId)) {
+      next.subdomainId = undefined;
+    }
+    if (next.cloudBoundaryId && !contentElementIds.has(next.cloudBoundaryId)) {
+      next.cloudBoundaryId = undefined;
+    }
+    return next;
+  });
+
+  const detailBcs = [bc, ...nestedBcs].map((b) => {
+    const next = structuredClone(b);
+    delete next.detailViewId;
+    return next;
+  });
+
+  const customCardTypes = collectCustomCardTypesForElements(
+    view.customCardTypes ?? [],
+    cleanedElements,
+  );
+
+  return {
+    ...structuredClone(view),
+    elements: cleanedElements,
+    relations: structuredClone(selectedRelations),
+    connectors: structuredClone(selectedConnectors),
+    contextRelations: structuredClone(selectedContextRelations),
+    swimlanes: [],
+    boundedContexts: detailBcs,
+    canvasLines: [],
+    customCardTypes,
+  };
+}
+
+export function buildDetailViewFromBoundedContextSlice(
+  slice: CanvasBoardView,
+  options: {
+    id: string;
+    name: string;
+    modelingMode: ModelingMode;
+    workshopFormat: WorkshopFormat;
+  },
+): CanvasBoardView {
+  const built = buildLinkedDetailViewFromSlice(slice, options);
+  return normalizeBoardView(built);
+}
+
 export function extractBoundedContextInternalForDetailView(
   bcId: string,
   elements: StormElement[],
@@ -263,22 +394,24 @@ function bcConnectorEndpoint(bcId: string): ConnectorEndpoint {
 
 function connectorEndpointMoved(
   ep: ConnectorEndpoint,
-  movedElementIds: Set<string>,
-  movedNestedBcIds: Set<string>,
+  contentElementIds: Set<string>,
+  nestedBcIds: Set<string>,
 ): boolean {
-  if (ep.attach === "element") return movedElementIds.has(ep.id);
-  if (ep.attach === "boundedContext") return movedNestedBcIds.has(ep.id);
+  if (ep.attach === "element") {
+    return contentElementIds.has(ep.id) || nestedBcIds.has(ep.id);
+  }
+  if (ep.attach === "boundedContext") return nestedBcIds.has(ep.id);
   return false;
 }
 
 function rehomeConnectorToBoundedContext(
   c: BoardConnector,
-  movedElementIds: Set<string>,
-  movedNestedBcIds: Set<string>,
+  contentElementIds: Set<string>,
+  nestedBcIds: Set<string>,
   anchorBcId: string,
 ): BoardConnector | null {
-  const srcMoved = connectorEndpointMoved(c.source, movedElementIds, movedNestedBcIds);
-  const tgtMoved = connectorEndpointMoved(c.target, movedElementIds, movedNestedBcIds);
+  const srcMoved = connectorEndpointMoved(c.source, contentElementIds, nestedBcIds);
+  const tgtMoved = connectorEndpointMoved(c.target, contentElementIds, nestedBcIds);
   if (srcMoved && tgtMoved) return null;
   if (!srcMoved && !tgtMoved) return c;
   const anchor = bcConnectorEndpoint(anchorBcId);
@@ -316,40 +449,49 @@ function rehomeContextRelationToBoundedContext(
   return { ...cr, sourceContextId, targetContextId };
 }
 
-/** Origin overview after moving BC contents into a new detail view. */
-export function applyOverviewAfterBoundedContextDetailCreate(
+/** Parent view after moving the slice into a child detail view (not delete — move). */
+export function stripParentViewAfterBoundedContextMove(
   view: CanvasBoardView,
-  bcId: string,
-  extract: BoundedContextDetailExtract,
+  slice: CanvasBoardView,
+  anchorBcId: string,
 ): CanvasBoardView {
-  const { movedElementIds, movedNestedBcIds, movedRelationIds, movedContextRelationIds } =
-    extract;
+  const nestedBcIds = new Set(
+    slice.boundedContexts.filter((b) => b.id !== anchorBcId).map((b) => b.id),
+  );
+  const contentElementIds = new Set(
+    slice.elements.filter((e) => e.type !== "boundedContext").map((e) => e.id),
+  );
+  const movedRelationIds = new Set(slice.relations.map((r) => r.id));
+  const movedConnectorIds = new Set(slice.connectors.map((c) => c.id));
+  const movedContextRelationIds = new Set(slice.contextRelations.map((r) => r.id));
+  const removedElementIds = new Set(slice.elements.map((e) => e.id));
 
   const relations = view.relations
     .filter((r) => !movedRelationIds.has(r.id))
-    .map((r) => rehomeRelationToBoundedContext(r, movedElementIds, bcId))
+    .map((r) => rehomeRelationToBoundedContext(r, contentElementIds, anchorBcId))
     .filter((r): r is StormRelation => r !== null);
 
   const connectors = view.connectors
+    .filter((c) => !movedConnectorIds.has(c.id))
     .map((c) =>
-      rehomeConnectorToBoundedContext(c, movedElementIds, movedNestedBcIds, bcId),
+      rehomeConnectorToBoundedContext(c, contentElementIds, nestedBcIds, anchorBcId),
     )
     .filter((c): c is BoardConnector => c !== null);
 
   const elements = view.elements
-    .filter((e) => !movedElementIds.has(e.id) && !movedNestedBcIds.has(e.id))
+    .filter((e) => !removedElementIds.has(e.id))
     .map((e) => {
       let next = e;
-      if (next.boundedContextId && movedNestedBcIds.has(next.boundedContextId)) {
+      if (next.boundedContextId && nestedBcIds.has(next.boundedContextId)) {
         next = { ...next, boundedContextId: undefined };
       }
-      if (next.aggregateId && movedElementIds.has(next.aggregateId)) {
+      if (next.aggregateId && contentElementIds.has(next.aggregateId)) {
         next = { ...next, aggregateId: undefined };
       }
-      if (next.subdomainId && movedElementIds.has(next.subdomainId)) {
+      if (next.subdomainId && contentElementIds.has(next.subdomainId)) {
         next = { ...next, subdomainId: undefined };
       }
-      if (next.cloudBoundaryId && movedElementIds.has(next.cloudBoundaryId)) {
+      if (next.cloudBoundaryId && contentElementIds.has(next.cloudBoundaryId)) {
         next = { ...next, cloudBoundaryId: undefined };
       }
       return next;
@@ -358,18 +500,43 @@ export function applyOverviewAfterBoundedContextDetailCreate(
   return {
     ...view,
     elements,
-    boundedContexts: boundedContextsOnCanvas(
-      view.elements.filter(
-        (e) => !movedElementIds.has(e.id) && !movedNestedBcIds.has(e.id),
-      ),
-    ),
+    boundedContexts: boundedContextsOnCanvas(elements),
     relations,
     contextRelations: view.contextRelations
       .filter((r) => !movedContextRelationIds.has(r.id))
-      .map((r) => rehomeContextRelationToBoundedContext(r, movedNestedBcIds, bcId))
+      .map((r) => rehomeContextRelationToBoundedContext(r, nestedBcIds, anchorBcId))
       .filter((r): r is ContextRelation => r !== null),
     connectors,
   };
+}
+
+/** @deprecated Use slice + stripParentViewAfterBoundedContextMove */
+export function applyOverviewAfterBoundedContextDetailCreate(
+  view: CanvasBoardView,
+  bcId: string,
+  extract: BoundedContextDetailExtract,
+): CanvasBoardView {
+  const nestedBcIds = extract.movedNestedBcIds;
+  const contentIds = extract.movedElementIds;
+  const slice: CanvasBoardView = {
+    ...structuredClone(view),
+    elements: view.elements.filter(
+      (e) => contentIds.has(e.id) || nestedBcIds.has(e.id),
+    ),
+    relations: view.relations.filter((r) => extract.movedRelationIds.has(r.id)),
+    connectors: view.connectors.filter((c) =>
+      connectorBothEndsInMoveSet(c, contentIds, nestedBcIds),
+    ),
+    contextRelations: view.contextRelations.filter((r) =>
+      extract.movedContextRelationIds.has(r.id),
+    ),
+    boundedContexts: boundedContextsOnCanvas(view.elements).filter(
+      (b) => b.id === bcId || nestedBcIds.has(b.id),
+    ),
+    swimlanes: [],
+    canvasLines: [],
+  };
+  return stripParentViewAfterBoundedContextMove(view, slice, bcId);
 }
 
 export function buildBoardViewFromBoundedContextPayload(
