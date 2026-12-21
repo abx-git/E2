@@ -49,6 +49,7 @@ const UNIVERSAL_METADATA_KEYS: (keyof ElementMetadata)[] = [
   "cardFillOpacity",
   "cardBorderColor",
   "cardBorderOpacity",
+  "cardInkColor",
 ];
 
 const METADATA_KEYS_BY_TYPE: Partial<Record<ElementType, (keyof ElementMetadata)[]>> = {

@@ -3,6 +3,7 @@
 import { ColorOpacityRow } from "@/components/color-opacity-row";
 import {
   cardAppearanceFromMetadata,
+  clearCardAppearancePatch,
   mergeCardAppearancePatch,
   resolveCardPaint,
   type CardAppearancePatch,
@@ -35,14 +36,7 @@ export function CardAppearanceControls({
   };
 
   const reset = () => {
-    onMetadataChange(
-      mergeCardAppearancePatch(element.metadata, {
-        cardFillColor: undefined,
-        cardFillOpacity: undefined,
-        cardBorderColor: undefined,
-        cardBorderOpacity: undefined,
-      }),
-    );
+    onMetadataChange(mergeCardAppearancePatch(element.metadata, clearCardAppearancePatch()));
   };
 
   return (

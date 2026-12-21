@@ -142,6 +142,8 @@ export const detailSidebarDe = {
       noteVariantStandard: "Notiz (wie bisher)",
       noteVariantDraft: "Entwurfs-Notiz (gestrichelt)",
       cardType: "Kartentyp",
+      cardColor: "Kartenfarbe (nur diese Karte)",
+      cardColorUseTypeDefault: "Wieder Typstandard dieser Karte",
       typeColorAll: "Typfarbe (alle {name})",
       fields: {
         showTypeOnCard: "Kartentyp",

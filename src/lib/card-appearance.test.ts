@@ -33,4 +33,18 @@ describe("card-appearance", () => {
     expect(paint.borderOpacity).toBeCloseTo(0.8);
     expect(paint.hasCustomAppearance).toBe(true);
   });
+
+  it("applies custom ink color", () => {
+    const style = styleForElementType("customCard");
+    const paint = resolveCardPaint(
+      {
+        type: "customCard",
+        metadata: { cardInkColor: "#010203" },
+      },
+      style,
+      null,
+    );
+    expect(paint.ink).toBe("#010203");
+    expect(paint.hasCustomAppearance).toBe(true);
+  });
 });

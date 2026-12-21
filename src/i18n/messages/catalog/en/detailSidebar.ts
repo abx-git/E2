@@ -142,6 +142,8 @@ export const detailSidebarEn = {
       noteVariantStandard: "Note (default)",
       noteVariantDraft: "Draft note (dashed border)",
       cardType: "Card type",
+      cardColor: "Card color (this card only)",
+      cardColorUseTypeDefault: "Restore this card’s type default",
       typeColorAll: "Type color (all {name})",
       fields: {
         showTypeOnCard: "Card type label",
