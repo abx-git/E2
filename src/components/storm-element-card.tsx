@@ -139,6 +139,7 @@ export function StormElementCard({
 }: StormElementCardProps) {
   const t = useT();
   const customCardTypes = useStormBoardStore((s) => s.customCardTypes);
+  const modelingMode = useStormBoardStore((s) => s.modelingMode);
   const style = resolveElementStyle(element, customCardTypes);
   const w = element.width ?? style.defaultWidth;
   const h = element.height ?? style.defaultHeight;
@@ -171,7 +172,7 @@ export function StormElementCard({
     : isBoundedContextRegion
       ? resolveRegionPaint("boundedContext", elementToBoundedContext(element)!)
       : null;
-  const typeCaption = elementCardTypeCaption(t, element, customCardTypes);
+  const typeCaption = elementCardTypeCaption(t, element, customCardTypes, modelingMode);
   const showTypeCaption = cardShowsTypeCaption(element);
   const noteLike = isNoteLike(element.type);
   const linkReady = isLink && linkHasTarget(element);

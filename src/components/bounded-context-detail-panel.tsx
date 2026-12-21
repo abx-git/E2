@@ -24,6 +24,7 @@ export function BoundedContextDetailPanel({
 }: BoundedContextDetailPanelProps) {
   const t = useT();
   const views = useStormBoardStore((s) => s.views);
+  const modelingMode = useStormBoardStore((s) => s.modelingMode);
   const updateBoundedContext = useStormBoardStore((s) => s.updateBoundedContext);
   const openBoundedContextView = useStormBoardStore((s) => s.openBoundedContextView);
 
@@ -65,6 +66,7 @@ export function BoundedContextDetailPanel({
       <LayoutRegionTypeDisplayField
         kind="boundedContext"
         typeDisplayName={boundedContext.typeDisplayName}
+        modelingMode={modelingMode}
         onChange={(typeDisplayName) =>
           updateBoundedContext(boundedContext.id, { typeDisplayName })
         }

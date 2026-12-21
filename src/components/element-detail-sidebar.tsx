@@ -526,7 +526,12 @@ export function ElementDetailSidebar({
   ) {
     return (
       <DockPanel
-        title={layoutRegionTypeDisplayName(t, "boundedContext", selectedBoundedContext)}
+        title={layoutRegionTypeDisplayName(
+          t,
+          "boundedContext",
+          selectedBoundedContext,
+          modelingMode,
+        )}
         t={t}
       >
         <BoundedContextDetailPanel boundedContext={selectedBoundedContext} />
@@ -539,7 +544,7 @@ export function ElementDetailSidebar({
     if (selectedSwimlane) {
       return (
         <DockPanel
-          title={layoutRegionTypeDisplayName(t, "swimlane", selectedSwimlane)}
+          title={layoutRegionTypeDisplayName(t, "swimlane", selectedSwimlane, modelingMode)}
           t={t}
         >
           <Field label={t("detailSidebar.fields.label")}>
@@ -552,6 +557,7 @@ export function ElementDetailSidebar({
           <LayoutRegionTypeDisplayField
             kind="swimlane"
             typeDisplayName={selectedSwimlane.typeDisplayName}
+            modelingMode={modelingMode}
             onChange={(typeDisplayName) =>
               updateSwimlane(selectedSwimlane.id, { typeDisplayName })
             }
@@ -611,7 +617,10 @@ export function ElementDetailSidebar({
     const bc = boundedContexts.find((b) => b.id === selectedElement.id);
     if (bc) {
       return (
-        <DockPanel title={layoutRegionTypeDisplayName(t, "boundedContext", bc)} t={t}>
+        <DockPanel
+          title={layoutRegionTypeDisplayName(t, "boundedContext", bc, modelingMode)}
+          t={t}
+        >
           <BoundedContextDetailPanel boundedContext={bc} />
         </DockPanel>
       );

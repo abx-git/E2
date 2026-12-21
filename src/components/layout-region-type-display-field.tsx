@@ -1,19 +1,23 @@
 "use client";
 
-import { elementTypeLabel, useT } from "@/i18n";
+import { useT } from "@/i18n";
+import { defaultLayoutRegionTypeDisplayName } from "@/lib/layout-region-labels";
 import type { LayoutRegionElementType } from "@/lib/region-elements";
+import type { ModelingMode } from "@/types/storm-element";
 
 export function LayoutRegionTypeDisplayField({
   kind,
   typeDisplayName,
+  modelingMode,
   onChange,
 }: {
   kind: LayoutRegionElementType;
   typeDisplayName?: string;
+  modelingMode: ModelingMode;
   onChange: (value: string | undefined) => void;
 }) {
   const t = useT();
-  const defaultTypeName = elementTypeLabel(t, kind);
+  const defaultTypeName = defaultLayoutRegionTypeDisplayName(t, kind, modelingMode);
 
   return (
     <div>
