@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { cssRegionStackingZIndex, sortByZOrder } from "@/lib/element-z-order";
 import { expandCanvasMoveSet, selectionItemCount } from "@/lib/selection-move";
+import { computeRegionRectForResize, type RegionResizeHandle } from "@/lib/region-resize";
 import { resolveRegionPaint } from "@/lib/region-style";
 import { useT } from "@/i18n";
 import { useStormBoardStore } from "@/store/storm-board-store";
@@ -12,7 +13,7 @@ import { Lock } from "lucide-react";
 const MIN_SIZE = 80;
 const DEFAULT_LABEL = "Swimlane";
 
-type ResizeHandle = "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw";
+type ResizeHandle = RegionResizeHandle;
 
 const HANDLE_POSITIONS: Record<ResizeHandle, string> = {
   n: "left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 cursor-ns-resize",
@@ -219,25 +220,13 @@ export function SwimlaneLayer() {
     const onMove = (ev: PointerEvent) => {
       const dx = (ev.clientX - startX) / zoom;
       const dy = (ev.clientY - startY) / zoom;
-
-      let x = orig.x;
-      let y = orig.y;
-      let width = orig.width;
-      let height = orig.height;
-
-      if (handle.includes("e")) width = Math.max(MIN_SIZE, orig.width + dx);
-      if (handle.includes("s")) height = Math.max(MIN_SIZE, orig.height + dy);
-      if (handle.includes("w")) {
-        const nextWidth = Math.max(MIN_SIZE, orig.width - dx);
-        x = orig.x + (orig.width - nextWidth);
-        width = nextWidth;
-      }
-      if (handle.includes("n")) {
-        const nextHeight = Math.max(MIN_SIZE, orig.height - dy);
-        y = orig.y + (orig.height - nextHeight);
-        height = nextHeight;
-      }
-
+      const { x, y, width, height } = computeRegionRectForResize(
+        orig,
+        handle,
+        dx,
+        dy,
+        MIN_SIZE,
+      );
       updateSwimlane(laneId, { x, y, width, height });
     };
 

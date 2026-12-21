@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 import {
   Graph,
   InternalEvent,
@@ -60,12 +60,18 @@ function domainIdSets() {
   };
 }
 
-function applyLayoutPatches(graph: Graph, bounds: BoardBounds, includeRemovals: boolean): void {
+function applyLayoutPatches(
+  graph: Graph,
+  bounds: BoardBounds,
+  includeRemovals: boolean,
+  loadingFromStoreRef: RefObject<boolean>,
+): void {
   const patches = layoutPatchesFromMxCells(
     collectGraphCells(graph),
     bounds,
     includeRemovals ? domainIdSets() : undefined,
   );
+  loadingFromStoreRef.current = true;
   const store = useStormBoardStore.getState();
   store.beginGesture();
   for (const p of patches.elements) {
@@ -99,6 +105,11 @@ function applyLayoutPatches(graph: Graph, bounds: BoardBounds, includeRemovals: 
     for (const id of patches.removedConnectorIds) store.deleteConnector(id);
   }
   store.endGesture();
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      loadingFromStoreRef.current = false;
+    });
+  });
 }
 
 export default function DrawioCanvasInner() {
@@ -111,7 +122,7 @@ export default function DrawioCanvasInner() {
       const graph = graphRef.current;
       const bounds = boundsRef.current;
       if (!graph || !bounds || loadingFromStoreRef.current) return;
-      applyLayoutPatches(graph, bounds, true);
+      applyLayoutPatches(graph, bounds, true, loadingFromStoreRef);
     }),
   );
 
@@ -256,6 +267,7 @@ export default function DrawioCanvasInner() {
     const graph = graphRef.current;
     const container = containerRef.current;
     if (!graph || !container) return;
+    if (loadingFromStoreRef.current) return;
 
     const slice = boardActiveSliceFromStore();
     const bounds = computeBoardBounds(slice);

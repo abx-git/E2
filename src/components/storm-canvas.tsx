@@ -446,7 +446,17 @@ export function StormCanvas() {
     id: string,
     patch: { x: number; y: number; width: number; height: number },
   ) => {
-    useStormBoardStore.getState().updateElement(id, patch);
+    const store = useStormBoardStore.getState();
+    const el = store.elements.find((e) => e.id === id);
+    if (el?.type === "swimlane") {
+      store.updateSwimlane(id, patch);
+      return;
+    }
+    if (el?.type === "boundedContext") {
+      store.updateBoundedContext(id, patch);
+      return;
+    }
+    store.updateElement(id, patch);
   };
 
   const worldFromClient = useCallback(
