@@ -9,10 +9,9 @@ import {
 } from "@/lib/card-appearance";
 import type { ElementStyle } from "@/lib/element-styles";
 import { NOTE_COLOR_IDS, NOTE_COLORS, type NoteColorStyle } from "@/lib/note-colors";
-import type { NoteColorId } from "@/lib/note-colors";
-import type { StormElement } from "@/types/storm-element";
+import type { NoteColorId, StormElement } from "@/types/storm-element";
 import type { TranslateFn } from "@/i18n/translate";
-import type { MessageKey } from "@/i18n/messages";
+import type { MessageKey } from "@/i18n/types";
 
 function noteColorLabel(t: TranslateFn, id: NoteColorId): string {
   return t(`detailSidebar.noteColors.${id}` as MessageKey);
