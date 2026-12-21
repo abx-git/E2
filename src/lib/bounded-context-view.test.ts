@@ -8,6 +8,7 @@ import {
   extractBoundedContextViewPayload,
   resolveBoundedContextDetailView,
   resolveBoundedContextViewNavigation,
+  boundedContextDetailMovePendingOnView,
   sliceBoundedContextForDetailView,
   stripParentViewAfterBoundedContextMove,
 } from "@/lib/bounded-context-view";
@@ -130,6 +131,38 @@ describe("bounded-context-view", () => {
     expect(internal!.payload.relations).toHaveLength(0);
     expect(internal!.payload.boundedContexts.map((b) => b.id)).toEqual(["bc1"]);
     expect(internal!.movedElementIds).toEqual(new Set(["a"]));
+  });
+
+  it("detects pending move when parent still holds slice contents", () => {
+    const bcEl: StormElement = {
+      id: "bc1",
+      type: "boundedContext",
+      label: "Orders",
+      x: 0,
+      y: 0,
+      width: 400,
+      height: 300,
+      detailViewId: "v-stale",
+    };
+    const innerA: StormElement = {
+      id: "a",
+      type: "domainEvent",
+      label: "A",
+      x: 20,
+      y: 20,
+      width: 100,
+      height: 50,
+      boundedContextId: "bc1",
+    };
+    const view = normalizeBoardView({
+      id: "v0",
+      name: "Overview",
+      elements: [bcEl, innerA],
+    });
+    expect(boundedContextDetailMovePendingOnView(view, "bc1")).toBe(true);
+    const slice = sliceBoundedContextForDetailView(view, "bc1")!;
+    const stripped = stripParentViewAfterBoundedContextMove(view, slice, "bc1");
+    expect(boundedContextDetailMovePendingOnView(stripped, "bc1")).toBe(false);
   });
 
   it("slice move places internal connectors in the child and rehomes external ones on parent", () => {
