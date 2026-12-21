@@ -100,6 +100,22 @@ export function findCustomCardType(
   return types.find((t) => t.id === id) ?? null;
 }
 
+/** Add definitions from another list when ids are missing on the target view. */
+export function mergeCustomCardTypesMissing(
+  existing: CustomCardType[],
+  incoming: CustomCardType[],
+): CustomCardType[] {
+  if (incoming.length === 0) return existing;
+  const byId = new Map(existing.map((t) => [t.id, t]));
+  let changed = false;
+  for (const t of incoming) {
+    if (byId.has(t.id)) continue;
+    byId.set(t.id, structuredClone(t));
+    changed = true;
+  }
+  return changed ? [...byId.values()] : existing;
+}
+
 export function colorsFromPreset(preset: NoteColorStyle): Pick<CustomCardType, "fill" | "stroke" | "ink"> {
   return { fill: preset.fill, stroke: preset.stroke, ink: preset.ink };
 }

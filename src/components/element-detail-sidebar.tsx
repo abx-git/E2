@@ -14,9 +14,15 @@ import { ImagePreviewDialog } from "@/components/image-preview-dialog";
 import { normalizeCardWebLinks } from "@/lib/card-web-links";
 import { BoundedContextDetailPanel } from "@/components/bounded-context-detail-panel";
 import { CardAppearanceControls } from "@/components/card-appearance-controls";
+import { ElementAttributeControls } from "@/components/element-attribute-controls";
 import { RegionAppearanceControls } from "@/components/region-appearance-controls";
 import { pickCardAppearanceMetadata } from "@/lib/card-appearance";
 import { pickMetadataForType } from "@/lib/element-attribute-clipboard";
+import {
+  decodeElementTypeOption,
+  elementTypeSelectOptionsForElement,
+  selectedElementTypeOptionValue,
+} from "@/lib/element-type-select";
 import { connectorArrowHeadGlyph } from "@/lib/connector-arrow-head";
 import { resolveElementStyle } from "@/lib/element-styles";
 import {
@@ -599,11 +605,20 @@ export function ElementDetailSidebar({
     selectedElement.type === "customCard"
       ? style.label
       : elementTypeLabel(t, selectedElement.type);
-  const typeOptions: ElementType[] = (paletteTypes as ElementType[]).includes(
+  const typeSelectOptions = elementTypeSelectOptionsForElement(
+    t,
+    modelingMode,
+    paletteTypes,
+    customCardTypes,
     selectedElement.type,
-  )
-    ? [...paletteTypes]
-    : [selectedElement.type, ...paletteTypes];
+    selectedElement.metadata?.customTypeId,
+  );
+  const typeSelectValue = selectedElementTypeOptionValue(
+    selectedElement.type,
+    selectedElement.metadata?.customTypeId,
+  );
+  const showFreeformStereotypePicker =
+    modelingMode !== "freeform" || customCardTypes.length === 0;
 
   return (
     <DockPanel
@@ -619,24 +634,44 @@ export function ElementDetailSidebar({
         />
       </Field>
 
+      <ElementAttributeControls elementId={selectedElement.id} />
+
       <Field label={t("detailSidebar.appearance.elementType")}>
         <select
           className="dock-field"
-          value={selectedElement.type}
+          value={
+            typeSelectOptions.some((o) => o.value === typeSelectValue)
+              ? typeSelectValue
+              : typeSelectOptions[0]?.value ?? selectedElement.type
+          }
           onChange={(e) => {
-            const newType = e.target.value as ElementType;
-            if (newType === selectedElement.type) return;
+            const decoded = decodeElementTypeOption(e.target.value);
+            if (!decoded) return;
+            const newType = decoded.type;
+            const sameType = newType === selectedElement.type;
+            const sameCustom =
+              newType !== "customCard" ||
+              (decoded.customTypeId ?? "") === (selectedElement.metadata?.customTypeId ?? "");
+            if (sameType && sameCustom) return;
             const typedMeta = pickMetadataForType(selectedElement.metadata, newType) ?? {};
             const appearance = pickCardAppearanceMetadata(selectedElement.metadata) ?? {};
+            const metadata =
+              newType === "customCard"
+                ? {
+                    ...typedMeta,
+                    ...appearance,
+                    customTypeId: decoded.customTypeId,
+                  }
+                : { ...typedMeta, ...appearance };
             updateElement(selectedElement.id, {
               type: newType,
-              metadata: { ...typedMeta, ...appearance },
+              metadata,
             });
           }}
         >
-          {typeOptions.map((type) => (
-            <option key={type} value={type}>
-              {elementTypeLabel(t, type)}
+          {typeSelectOptions.map((opt) => (
+            <option key={opt.value} value={opt.value}>
+              {opt.label}
             </option>
           ))}
         </select>
@@ -798,7 +833,7 @@ export function ElementDetailSidebar({
             </div>
           </div>
         )}
-        {selectedElement.type === "customCard" && (
+        {selectedElement.type === "customCard" && showFreeformStereotypePicker && (
           <div className="mt-2 space-y-2">
             <label className="flex flex-col gap-1 text-xs text-[var(--text)]">
               <span className="text-[0.65rem] font-medium text-[var(--muted)]">

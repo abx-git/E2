@@ -124,6 +124,13 @@ export const detailSidebarDe = {
       resetDefaults: "Typstandard wiederherstellen",
     },
 
+    attributes: {
+      copy: "Attribute kopieren",
+      paste: "Attribute einfügen",
+      pasted: "Attribute eingefügt",
+      hint: "Übernimmt Titel, Beschreibung und Felder — bei Freiform-Karten auch den Kartentyp der Ansicht, nicht nur Standardtypen.",
+    },
+
     onCard: {
       sectionTitle: "Auf der Karte",
       background: "Hintergrund",

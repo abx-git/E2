@@ -124,6 +124,13 @@ export const detailSidebarEn = {
       resetDefaults: "Restore type defaults",
     },
 
+    attributes: {
+      copy: "Copy attributes",
+      paste: "Paste attributes",
+      pasted: "Attributes pasted",
+      hint: "Transfers title, description, and fields — for custom cards, adopts the view’s card type, not only built-in types.",
+    },
+
     onCard: {
       sectionTitle: "On card",
       background: "Background",

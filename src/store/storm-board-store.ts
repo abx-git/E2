@@ -88,7 +88,7 @@ import {
   CUSTOM_CARD_COLOR_PRESETS,
   DEFAULT_CUSTOM_CARD_COLORS,
 } from "@/lib/custom-card-types";
-import { findCustomCardType } from "@/lib/custom-card-types";
+import { findCustomCardType, mergeCustomCardTypesMissing } from "@/lib/custom-card-types";
 import type { ProgressMark } from "@/lib/progress-mark";
 import { normalizeProgressMark } from "@/lib/progress-mark";
 import { patchNoteCompactMetadata } from "@/lib/note-compact";
@@ -1244,12 +1244,19 @@ export const useStormBoardStore = create<StormBoardState>((set, get) => ({
   },
 
   copyElementAttributes: (elementId) => {
-    const el = get().elements.find((e) => e.id === elementId);
+    const s = get();
+    const el = s.elements.find((e) => e.id === elementId);
     if (!el) return false;
-    const clip =
+    let clip =
       el.type === "swimlane" || el.type === "boundedContext"
         ? buildLayoutRegionAttributeClipboard(el)
         : extractElementAttributeClipboard(el);
+    if (el.type === "customCard") {
+      const def = findCustomCardType(s.customCardTypes, el.metadata?.customTypeId);
+      if (def) {
+        clip = { ...clip, customCardType: structuredClone(def) };
+      }
+    }
     set({
       elementAttributeClipboard: clip,
       elementAttributeClipboardSourceId: elementId,
@@ -1271,6 +1278,11 @@ export const useStormBoardStore = create<StormBoardState>((set, get) => ({
 
   applyElementAttributePaste: (targetId, plan) => {
     commit(set, get, (s) => {
+      const clip = s.elementAttributeClipboard;
+      let customCardTypes = s.customCardTypes;
+      if (clip?.customCardType) {
+        customCardTypes = mergeCustomCardTypesMissing(customCardTypes, [clip.customCardType]);
+      }
       const elements = s.elements.map((e) => {
         if (e.id !== targetId) return e;
         const next = { ...e };
@@ -1284,7 +1296,10 @@ export const useStormBoardStore = create<StormBoardState>((set, get) => ({
       if (target?.type === "swimlane" || target?.type === "boundedContext") {
         return withSyncedRegions(elements);
       }
-      return { elements: settleElements(elements, s.swimlanes, s.boundedContexts) };
+      return {
+        customCardTypes,
+        elements: settleElements(elements, s.swimlanes, s.boundedContexts),
+      };
     });
   },
 
