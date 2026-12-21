@@ -54,6 +54,7 @@ import {
   normalizeRotationDegrees,
   snapRotationDegrees,
 } from "@/lib/element-rotation";
+import { computeRegionRectForResize, type RegionResizeHandle } from "@/lib/region-resize";
 import { cssStackingZIndex, isStackingContainerType } from "@/lib/element-z-order";
 import { expandCanvasMoveSet, selectionItemCount } from "@/lib/selection-move";
 import { resolveRegionLabelInk, resolveRegionPaint } from "@/lib/region-style";
@@ -88,7 +89,9 @@ const MIN_SIZE = 40;
 const ROTATION_SNAP_STEP = 15;
 const LONG_PRESS_MS = 500;
 const LONG_PRESS_MOVE_CANCEL_PX = 10;
-type ResizeHandle = "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw";
+type ResizeHandle = RegionResizeHandle;
+
+const LAYOUT_REGION_MIN_SIZE = 80;
 
 const HANDLE_POSITIONS: Record<ResizeHandle, string> = {
   n: "left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 cursor-ns-resize",
@@ -412,25 +415,13 @@ export function StormElementCard({
     const onMove = (ev: PointerEvent) => {
       const dx = (ev.clientX - startX) / zoom;
       const dy = (ev.clientY - startY) / zoom;
-
-      let x = orig.x;
-      let y = orig.y;
-      let width = orig.width;
-      let height = orig.height;
-
-      if (handle.includes("e")) width = Math.max(MIN_SIZE, orig.width + dx);
-      if (handle.includes("s")) height = Math.max(MIN_SIZE, orig.height + dy);
-      if (handle.includes("w")) {
-        const nextWidth = Math.max(MIN_SIZE, orig.width - dx);
-        x = orig.x + (orig.width - nextWidth);
-        width = nextWidth;
-      }
-      if (handle.includes("n")) {
-        const nextHeight = Math.max(MIN_SIZE, orig.height - dy);
-        y = orig.y + (orig.height - nextHeight);
-        height = nextHeight;
-      }
-
+      const { x, y, width, height } = computeRegionRectForResize(
+        orig,
+        handle,
+        dx,
+        dy,
+        isLayoutRegion ? LAYOUT_REGION_MIN_SIZE : MIN_SIZE,
+      );
       onResize(element.id, { x, y, width, height });
     };
 
