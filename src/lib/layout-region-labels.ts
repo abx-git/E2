@@ -1,4 +1,6 @@
-import { elementTypeLabel, type MessageKey, type TranslateFn } from "@/i18n";
+import { elementTypeLabel } from "@/i18n";
+import type { MessageKey } from "@/i18n/types";
+import type { TranslateFn } from "@/i18n/translate";
 import type { LayoutRegionElementType } from "@/lib/region-elements";
 import type { ModelingMode } from "@/types/storm-element";
 import { normalizeModelingMode } from "@/types/storm-element";
