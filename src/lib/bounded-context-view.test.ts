@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  applyOverviewAfterBoundedContextDetailCreate,
   buildBoardViewFromBoundedContextPayload,
+  extractBoundedContextInternalForDetailView,
   extractBoundedContextViewPayload,
   resolveBoundedContextDetailView,
   resolveBoundedContextViewNavigation,
 } from "@/lib/bounded-context-view";
-import { createEmptyBoardView } from "@/lib/storm-json";
+import { createEmptyBoardView, type CanvasBoardView } from "@/lib/storm-json";
+import type { BoardConnector } from "@/types/board-connector";
 import type { BoundedContext, StormElement } from "@/types/storm-element";
 import type { ContextRelation, StormRelation } from "@/types/storm-relation";
 
@@ -54,6 +57,51 @@ describe("bounded-context-view", () => {
     expect(payload!.boundedContexts.map((b) => b.id).sort()).toEqual(["bc1", "bc2"]);
     expect(payload!.contextRelations).toHaveLength(1);
     expect(payload!.boundedContexts.find((b) => b.id === "bc2")!.detailViewId).toBeUndefined();
+  });
+
+  it("internal detail extract moves only elements inside the BC", () => {
+    const internal = extractBoundedContextInternalForDetailView(
+      "bc1",
+      elements,
+      relations,
+      boundedContexts,
+      contextRelations,
+    );
+    expect(internal).not.toBeNull();
+    expect(internal!.payload.elements.map((e) => e.id)).toEqual(["a"]);
+    expect(internal!.payload.relations).toHaveLength(0);
+    expect(internal!.payload.boundedContexts.map((b) => b.id)).toEqual(["bc1"]);
+    expect(internal!.movedElementIds).toEqual(new Set(["a"]));
+  });
+
+  it("rehomes external connectors and relations onto the BC on the overview", () => {
+    const internal = extractBoundedContextInternalForDetailView(
+      "bc1",
+      elements,
+      relations,
+      boundedContexts,
+      contextRelations,
+    )!;
+    const connector: BoardConnector = {
+      id: "c1",
+      source: { attach: "element", id: "b" },
+      target: { attach: "element", id: "a" },
+    };
+    const view: CanvasBoardView = createEmptyBoardView({
+      id: "v0",
+      name: "Overview",
+      elements,
+      relations,
+      boundedContexts,
+      contextRelations,
+      connectors: [connector],
+    });
+    const next = applyOverviewAfterBoundedContextDetailCreate(view, "bc1", internal);
+    expect(next.elements.map((e) => e.id).sort()).toEqual(["b", "c"]);
+    expect(next.relations.find((r) => r.id === "r1")!.targetId).toBe("bc1");
+    expect(next.relations.find((r) => r.id === "r2")).toBeDefined();
+    expect(next.connectors[0]!.target).toEqual({ attach: "boundedContext", id: "bc1" });
+    expect(next.boundedContexts.map((b) => b.id)).toEqual(["bc1", "bc2"]);
   });
 
   it("builds a board view with remapped ids", () => {
