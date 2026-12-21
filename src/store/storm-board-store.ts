@@ -862,8 +862,9 @@ export const useStormBoardStore = create<StormBoardState>((set, get) => ({
 
   setActiveView: (id, options) => {
     const s = get();
-    if (id === s.activeViewId || !s.views.some((v) => v.id === id)) return;
+    if (id === s.activeViewId) return;
     const views = flushActiveViewIntoViews(s);
+    if (!views.some((v) => v.id === id)) return;
     const next = resolveActiveView(views, id);
     const viaLink = options?.viaNavigationLink === true;
     const selectElementIds = options?.selectElementIds;
@@ -887,11 +888,11 @@ export const useStormBoardStore = create<StormBoardState>((set, get) => ({
 
   navigateViewBack: () => {
     const s = get();
+    const views = flushActiveViewIntoViews(s);
     const stack = [...s.viewReturnStack];
     while (stack.length > 0) {
       const prevId = stack.pop()!;
-      if (!s.views.some((v) => v.id === prevId)) continue;
-      const views = flushActiveViewIntoViews(s);
+      if (!views.some((v) => v.id === prevId)) continue;
       const next = resolveActiveView(views, prevId);
       set({
         views,
@@ -918,7 +919,9 @@ export const useStormBoardStore = create<StormBoardState>((set, get) => ({
     const s = get();
     const el = s.elements.find((e) => e.id === elementId);
     const viewId = el?.detailViewId?.trim();
-    if (!viewId || !s.views.some((v) => v.id === viewId)) return null;
+    if (!viewId) return null;
+    const views = flushActiveViewIntoViews(s);
+    if (!views.some((v) => v.id === viewId)) return null;
     if (s.activeViewId === viewId) return viewId;
     get().setActiveView(viewId, { viaNavigationLink: true, selectElementIds: [elementId] });
     return viewId;
@@ -2570,7 +2573,9 @@ export const useStormBoardStore = create<StormBoardState>((set, get) => ({
       const views = flushActiveViewIntoViews(s);
       const activeView = resolveActiveView(views, s.activeViewId);
       if (!isCanvasBoardView(activeView)) return {};
-      const bc = activeView.boundedContexts.find((b) => b.id === bcId);
+      const bc =
+        activeView.boundedContexts.find((b) => b.id === bcId) ??
+        s.boundedContexts.find((b) => b.id === bcId);
       if (!bc) return {};
 
       const linkedViewId = bc.detailViewId?.trim();

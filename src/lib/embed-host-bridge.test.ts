@@ -12,8 +12,10 @@ import {
 import {
   buildBoardSnapshot,
   createDefaultBoardDocument,
+  createEmptyBoardView,
   stringifyExportedDocument,
 } from "@/lib/storm-json";
+import { generateStormId } from "@/lib/storm-id";
 import { useStormBoardStore } from "@/store/storm-board-store";
 
 describe("embed-host-bridge", () => {
@@ -114,5 +116,80 @@ describe("embed-host-bridge", () => {
 
     const dirtyAfterAck = posted.filter((m) => (m as { type?: string }).type === EMBED_DIRTY_MESSAGE);
     expect(dirtyAfterAck.some((m) => (m as { dirty?: boolean }).dirty === false)).toBe(true);
+  });
+
+  it("does not apply stale same-file embed-load after dirty flush", () => {
+    const viewId = generateStormId();
+    const systemId = generateStormId();
+    const doc = createDefaultBoardDocument({
+      title: "Host test",
+      activeViewId: viewId,
+      views: [
+        createEmptyBoardView({
+          id: viewId,
+          name: "Board",
+          modelingMode: "architecture",
+          elements: [
+            {
+              id: systemId,
+              type: "c4SoftwareSystem",
+              label: "Shop",
+              x: 120,
+              y: 80,
+              width: 200,
+              height: 120,
+            },
+          ],
+        }),
+      ],
+    });
+    const json = stringifyExportedDocument(buildBoardSnapshot(doc));
+    const hostFileId = "proj/board.e2.json";
+    const bridge = createEmbedHostBridge({ allowedParentOrigins: [parentOrigin] });
+
+    bridge.handleMessage({
+      origin: parentOrigin,
+      data: {
+        type: EMBED_LOAD_MESSAGE,
+        json,
+        hostFileId,
+        editable: true,
+      },
+    } as MessageEvent);
+
+    const sys = useStormBoardStore.getState().elements.find((e) => e.id === systemId);
+    expect(sys).toBeTruthy();
+    useStormBoardStore.getState().openBuildingBlockView(systemId);
+    const viewsAfterCreate = useStormBoardStore.getState().views.length;
+    expect(viewsAfterCreate).toBeGreaterThan(1);
+
+    posted.length = 0;
+    bridge.handleMessage({
+      origin: parentOrigin,
+      data: {
+        type: EMBED_LOAD_MESSAGE,
+        json,
+        hostFileId,
+        editable: true,
+      },
+    } as MessageEvent);
+
+    const flushed = posted.find(
+      (m) => (m as { type?: string }).type === EMBED_DOCUMENT_MESSAGE,
+    ) as { revision?: number } | undefined;
+    expect(flushed?.revision).toBeDefined();
+
+    bridge.handleMessage({
+      origin: parentOrigin,
+      data: {
+        type: EMBED_SAVE_ACK_MESSAGE,
+        hostFileId,
+        ok: true,
+        revision: flushed!.revision,
+      },
+    } as MessageEvent);
+
+    expect(useStormBoardStore.getState().views.length).toBe(viewsAfterCreate);
+    expect(useStormBoardStore.getState().title).toBe("Host test");
   });
 });

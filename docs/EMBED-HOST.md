@@ -23,6 +23,8 @@ https://abx-git.github.io/E2/embed/?embed=1&editable=1&parentOrigin=https%3A%2F%
 
 **Autosave:** ~1.5s debounce after store changes when `editable` and `autosave` are true. Working-file disk persistence stays paused.
 
+**Stale `embed-load` while dirty:** If the host posts `embed-load` for the **same** `hostFileId` while the editor has unsynced changes, the embed flushes first and waits for `embed-save-ack`. After a successful ack it **keeps** the flushed editor state and does **not** replace it with the older JSON from that load (multi-view edits such as “Create detail view” would otherwise disappear). Use a different `hostFileId` when switching files; then the pending load applies after the flush.
+
 ## fsidx example (sketch)
 
 ```javascript
