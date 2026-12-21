@@ -1,3 +1,4 @@
+import type { CustomCardType } from "@/lib/custom-card-types";
 import type { ElementMetadata, ElementType, StormElement } from "@/types/storm-element";
 import { isCloudElementType } from "@/types/storm-element";
 
@@ -6,6 +7,8 @@ export interface ElementAttributeClipboard {
   label: string;
   description?: string;
   metadata: ElementMetadata;
+  /** Freeform stereotype definition at copy time (for paste into same/other views). */
+  customCardType?: CustomCardType;
 }
 
 export type AttributePasteWarning =
@@ -46,6 +49,7 @@ const UNIVERSAL_METADATA_KEYS: (keyof ElementMetadata)[] = [
   "cardFillOpacity",
   "cardBorderColor",
   "cardBorderOpacity",
+  "cardInkColor",
 ];
 
 const METADATA_KEYS_BY_TYPE: Partial<Record<ElementType, (keyof ElementMetadata)[]>> = {

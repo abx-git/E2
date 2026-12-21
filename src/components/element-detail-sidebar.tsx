@@ -14,9 +14,16 @@ import { ImagePreviewDialog } from "@/components/image-preview-dialog";
 import { normalizeCardWebLinks } from "@/lib/card-web-links";
 import { BoundedContextDetailPanel } from "@/components/bounded-context-detail-panel";
 import { CardAppearanceControls } from "@/components/card-appearance-controls";
+import { CardColorPresetSwatches } from "@/components/card-color-preset-swatches";
+import { ElementAttributeControls } from "@/components/element-attribute-controls";
 import { RegionAppearanceControls } from "@/components/region-appearance-controls";
-import { pickCardAppearanceMetadata } from "@/lib/card-appearance";
+import { pickCardAppearanceMetadata, resolveCardPaint } from "@/lib/card-appearance";
 import { pickMetadataForType } from "@/lib/element-attribute-clipboard";
+import {
+  decodeElementTypeOption,
+  elementTypeSelectOptionsForElement,
+  selectedElementTypeOptionValue,
+} from "@/lib/element-type-select";
 import { connectorArrowHeadGlyph } from "@/lib/connector-arrow-head";
 import { resolveElementStyle } from "@/lib/element-styles";
 import {
@@ -228,7 +235,6 @@ export function ElementDetailSidebar({
   const selectedBoundedContextId = useStormBoardStore((s) => s.selectedBoundedContextIds[0] ?? null);
   const selectedSwimlaneId = useStormBoardStore((s) => s.selectedSwimlaneIds[0] ?? null);
   const updateElement = useStormBoardStore((s) => s.updateElement);
-  const updateCustomCardType = useStormBoardStore((s) => s.updateCustomCardType);
   const customCardTypes = useStormBoardStore((s) => s.customCardTypes);
   const updateRelation = useStormBoardStore((s) => s.updateRelation);
   const deleteRelation = useStormBoardStore((s) => s.deleteRelation);
@@ -599,11 +605,27 @@ export function ElementDetailSidebar({
     selectedElement.type === "customCard"
       ? style.label
       : elementTypeLabel(t, selectedElement.type);
-  const typeOptions: ElementType[] = (paletteTypes as ElementType[]).includes(
+  const typeSelectOptions = elementTypeSelectOptionsForElement(
+    t,
+    modelingMode,
+    paletteTypes,
+    customCardTypes,
     selectedElement.type,
-  )
-    ? [...paletteTypes]
-    : [selectedElement.type, ...paletteTypes];
+    selectedElement.metadata?.customTypeId,
+  );
+  const typeSelectValue = selectedElementTypeOptionValue(
+    selectedElement.type,
+    selectedElement.metadata?.customTypeId,
+  );
+  const showFreeformStereotypePicker =
+    modelingMode !== "freeform" || customCardTypes.length === 0;
+  const supportsPerCardColorPresets =
+    selectedElement.type !== "note" &&
+    selectedElement.type !== "link" &&
+    selectedElement.type !== "image" &&
+    selectedElement.type !== "swimlane" &&
+    selectedElement.type !== "boundedContext";
+  const cardPaint = resolveCardPaint(selectedElement, style, noteColors);
 
   return (
     <DockPanel
@@ -619,24 +641,44 @@ export function ElementDetailSidebar({
         />
       </Field>
 
+      <ElementAttributeControls elementId={selectedElement.id} />
+
       <Field label={t("detailSidebar.appearance.elementType")}>
         <select
           className="dock-field"
-          value={selectedElement.type}
+          value={
+            typeSelectOptions.some((o) => o.value === typeSelectValue)
+              ? typeSelectValue
+              : typeSelectOptions[0]?.value ?? selectedElement.type
+          }
           onChange={(e) => {
-            const newType = e.target.value as ElementType;
-            if (newType === selectedElement.type) return;
+            const decoded = decodeElementTypeOption(e.target.value);
+            if (!decoded) return;
+            const newType = decoded.type;
+            const sameType = newType === selectedElement.type;
+            const sameCustom =
+              newType !== "customCard" ||
+              (decoded.customTypeId ?? "") === (selectedElement.metadata?.customTypeId ?? "");
+            if (sameType && sameCustom) return;
             const typedMeta = pickMetadataForType(selectedElement.metadata, newType) ?? {};
             const appearance = pickCardAppearanceMetadata(selectedElement.metadata) ?? {};
+            const metadata =
+              newType === "customCard"
+                ? {
+                    ...typedMeta,
+                    ...appearance,
+                    customTypeId: decoded.customTypeId,
+                  }
+                : { ...typedMeta, ...appearance };
             updateElement(selectedElement.id, {
               type: newType,
-              metadata: { ...typedMeta, ...appearance },
+              metadata,
             });
           }}
         >
-          {typeOptions.map((type) => (
-            <option key={type} value={type}>
-              {elementTypeLabel(t, type)}
+          {typeSelectOptions.map((opt) => (
+            <option key={opt.value} value={opt.value}>
+              {opt.label}
             </option>
           ))}
         </select>
@@ -798,77 +840,39 @@ export function ElementDetailSidebar({
             </div>
           </div>
         )}
-        {selectedElement.type === "customCard" && (
-          <div className="mt-2 space-y-2">
-            <label className="flex flex-col gap-1 text-xs text-[var(--text)]">
-              <span className="text-[0.65rem] font-medium text-[var(--muted)]">
-                {t("detailSidebar.onCard.cardType")}
-              </span>
-              <select
-                className="dock-field"
-                value={selectedElement.metadata?.customTypeId ?? ""}
-                onChange={(e) => {
-                  const customTypeId = e.target.value || undefined;
-                  updateElement(selectedElement.id, {
-                    metadata: { ...selectedElement.metadata, customTypeId },
-                  });
-                }}
-              >
-                <option value="">{t("detailSidebar.noCardType")}</option>
-                {customCardTypes.map((ct) => (
-                  <option key={ct.id} value={ct.id}>
-                    {ct.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {(() => {
-              const typeId = selectedElement.metadata?.customTypeId;
-              const def = customCardTypes.find((ct) => ct.id === typeId);
-              if (!def) return null;
-              return (
-                <div>
-                  <p className="mb-1.5 text-[0.65rem] font-medium text-[var(--muted)]">
-                    {t("detailSidebar.onCard.typeColorAll", { name: def.name })}
-                  </p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {NOTE_COLOR_IDS.map((id) => {
-                      const c = NOTE_COLORS[id];
-                      const colorLabel = noteColorLabel(t, id);
-                      const active = def.fill === c.fill;
-                      return (
-                        <button
-                          key={id}
-                          type="button"
-                          title={colorLabel}
-                          aria-label={colorLabel}
-                          aria-pressed={active}
-                          className={[
-                            "h-7 w-7 rounded-md border-2 shadow-sm transition-transform",
-                            active
-                              ? "scale-110 border-[var(--accent)]"
-                              : "border-transparent hover:scale-105",
-                          ].join(" ")}
-                          style={{
-                            backgroundColor: c.fill,
-                            boxShadow: `inset 0 0 0 1px ${c.stroke}`,
-                          }}
-                          onClick={() =>
-                            updateCustomCardType(def.id, {
-                              fill: c.fill,
-                              stroke: c.stroke,
-                              ink: c.ink,
-                            })
-                          }
-                        />
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            })()}
-          </div>
-        )}
+        {selectedElement.type === "customCard" && showFreeformStereotypePicker ? (
+          <label className="mt-2 flex flex-col gap-1 text-xs text-[var(--text)]">
+            <span className="text-[0.65rem] font-medium text-[var(--muted)]">
+              {t("detailSidebar.onCard.cardType")}
+            </span>
+            <select
+              className="dock-field"
+              value={selectedElement.metadata?.customTypeId ?? ""}
+              onChange={(e) => {
+                const customTypeId = e.target.value || undefined;
+                updateElement(selectedElement.id, {
+                  metadata: { ...selectedElement.metadata, customTypeId },
+                });
+              }}
+            >
+              <option value="">{t("detailSidebar.noCardType")}</option>
+              {customCardTypes.map((ct) => (
+                <option key={ct.id} value={ct.id}>
+                  {ct.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
+        {supportsPerCardColorPresets ? (
+          <CardColorPresetSwatches
+            t={t}
+            element={selectedElement}
+            style={style}
+            noteColors={noteColors}
+            onMetadataChange={(metadata) => updateElement(selectedElement.id, { metadata })}
+          />
+        ) : null}
       </CollapsibleSection>
 
       <div className="space-y-1.5 border-t border-[var(--border)]/60 pt-2">
@@ -905,7 +909,10 @@ export function ElementDetailSidebar({
         <HotspotMeasuresActions element={selectedElement} />
       ) : null}
 
-      <CollapsibleSection title={t("detailSidebar.appearance.sectionTitle")} defaultOpen={false}>
+      <CollapsibleSection
+        title={t("detailSidebar.appearance.sectionTitle")}
+        defaultOpen={cardPaint.hasCustomAppearance}
+      >
         <CardAppearanceControls
           element={selectedElement}
           style={style}

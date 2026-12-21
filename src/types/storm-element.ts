@@ -298,6 +298,8 @@ export interface ElementMetadata {
   cardBorderColor?: string;
   /** Sticky: Rahmentransparenz 0–1. */
   cardBorderOpacity?: number;
+  /** Sticky: Textfarbe (#rrggbb); Standard aus Element- oder Kartentyp. */
+  cardInkColor?: string;
 
   /** Swimlane / bounded-context region appearance. */
   regionColor?: string;

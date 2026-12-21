@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   createDefaultCustomCardTypes,
+  mergeCustomCardTypesMissing,
   normalizeCustomCardTypes,
   stereotypeLabel,
 } from "@/lib/custom-card-types";
@@ -24,6 +25,17 @@ describe("custom-card-types", () => {
     expect(types[0]).toMatchObject({ id: "a", name: "Interface", fill: "#e0f2fe" });
     expect(types[1]?.name).toBe("NoId");
     expect(types[1]?.fill).toMatch(/^#/);
+  });
+
+  it("merges missing custom types by id", () => {
+    const base = [{ id: "a", name: "A", fill: "#fff", stroke: "#000", ink: "#111" }];
+    const incoming = [
+      { id: "a", name: "Other", fill: "#eee", stroke: "#000", ink: "#111" },
+      { id: "b", name: "B", fill: "#ddd", stroke: "#000", ink: "#111" },
+    ];
+    const merged = mergeCustomCardTypesMissing(base, incoming);
+    expect(merged.map((t) => t.id)).toEqual(["a", "b"]);
+    expect(merged[0]?.name).toBe("A");
   });
 
   it("seeds default freeform types", () => {

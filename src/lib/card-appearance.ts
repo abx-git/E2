@@ -10,6 +10,7 @@ export const CARD_APPEARANCE_METADATA_KEYS: (keyof ElementMetadata)[] = [
   "cardFillOpacity",
   "cardBorderColor",
   "cardBorderOpacity",
+  "cardInkColor",
 ];
 
 export type CardAppearancePatch = Partial<{
@@ -17,6 +18,7 @@ export type CardAppearancePatch = Partial<{
   cardFillOpacity: number | undefined;
   cardBorderColor: string | undefined;
   cardBorderOpacity: number | undefined;
+  cardInkColor: string | undefined;
 }>;
 
 export interface ResolvedCardPaint {
@@ -59,6 +61,7 @@ export function resolveCardPaint(
 
   const fillHex = parseHexColor(meta?.cardFillColor) ?? parseHexColor(baseFill) ?? baseFill;
   const borderHex = parseHexColor(meta?.cardBorderColor) ?? parseHexColor(baseStroke) ?? baseStroke;
+  const ink = parseHexColor(meta?.cardInkColor) ?? parseHexColor(baseInk) ?? baseInk;
   const fillOpacity = clampOpacity(
     meta?.cardFillOpacity,
     meta?.cardFillOpacity === undefined ? defaultFillOpacity(element.type) : 1,
@@ -76,9 +79,46 @@ export function resolveCardPaint(
     borderOpacity,
     backgroundColor: hexToRgba(fillHex, fillOpacity),
     borderColor: hexToRgba(borderHex, borderOpacity),
-    ink: baseInk,
+    ink,
     hasCustomAppearance,
   };
+}
+
+export function cardColorPresetPatch(preset: NoteColorStyle): CardAppearancePatch {
+  return {
+    cardFillColor: preset.fill,
+    cardFillOpacity: 1,
+    cardBorderColor: preset.stroke,
+    cardBorderOpacity: 1,
+    cardInkColor: preset.ink,
+  };
+}
+
+export function clearCardAppearancePatch(): CardAppearancePatch {
+  return {
+    cardFillColor: undefined,
+    cardFillOpacity: undefined,
+    cardBorderColor: undefined,
+    cardBorderOpacity: undefined,
+    cardInkColor: undefined,
+  };
+}
+
+function normalizeHex(hex: string): string {
+  return hex.trim().toLowerCase();
+}
+
+/** Whether the resolved paint matches a palette preset (type default or per-card override). */
+export function cardPaintMatchesPreset(
+  paint: Pick<ResolvedCardPaint, "fillHex" | "borderHex" | "fillOpacity" | "ink">,
+  preset: NoteColorStyle,
+): boolean {
+  return (
+    normalizeHex(paint.fillHex) === normalizeHex(preset.fill) &&
+    normalizeHex(paint.borderHex) === normalizeHex(preset.stroke) &&
+    normalizeHex(paint.ink) === normalizeHex(preset.ink) &&
+    Math.abs(paint.fillOpacity - 1) < 0.02
+  );
 }
 
 export function cardAppearanceFromMetadata(
@@ -89,6 +129,7 @@ export function cardAppearanceFromMetadata(
     cardFillOpacity: meta?.cardFillOpacity,
     cardBorderColor: meta?.cardBorderColor,
     cardBorderOpacity: meta?.cardBorderOpacity,
+    cardInkColor: meta?.cardInkColor,
   };
 }
 

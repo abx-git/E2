@@ -577,6 +577,10 @@
           "minimum": 0,
           "maximum": 1,
           "description": "Rahmentransparenz 0–1."
+        },
+        "cardInkColor": {
+          "type": "string",
+          "description": "Benutzerdefinierte Textfarbe (#rrggbb)."
         }
       }
     },

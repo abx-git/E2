@@ -124,6 +124,13 @@ export const detailSidebarDe = {
       resetDefaults: "Typstandard wiederherstellen",
     },
 
+    attributes: {
+      copy: "Attribute kopieren",
+      paste: "Attribute einfügen",
+      pasted: "Attribute eingefügt",
+      hint: "Übernimmt Titel, Beschreibung und Felder — bei Freiform-Karten auch den Kartentyp der Ansicht, nicht nur Standardtypen.",
+    },
+
     onCard: {
       sectionTitle: "Auf der Karte",
       background: "Hintergrund",
@@ -135,6 +142,8 @@ export const detailSidebarDe = {
       noteVariantStandard: "Notiz (wie bisher)",
       noteVariantDraft: "Entwurfs-Notiz (gestrichelt)",
       cardType: "Kartentyp",
+      cardColor: "Kartenfarbe (nur diese Karte)",
+      cardColorUseTypeDefault: "Wieder Typstandard dieser Karte",
       typeColorAll: "Typfarbe (alle {name})",
       fields: {
         showTypeOnCard: "Kartentyp",
