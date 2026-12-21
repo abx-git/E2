@@ -76,6 +76,7 @@ import {
   normalizeProgressMark,
   type ProgressMark,
 } from "@/lib/progress-mark";
+import { layoutRegionTypeDisplayName } from "@/lib/layout-region-labels";
 import { ProgressMarkGlyph } from "@/components/progress-mark-badge";
 import {
   connectorStrokeStyleLabel,
@@ -1455,7 +1456,10 @@ export function CanvasContextMenu({
     if (!lane) return null;
     body = (
       <>
-        <Header title={lane.label} subtitle={t("contextMenu.swimlane")} />
+        <Header
+          title={lane.label}
+          subtitle={layoutRegionTypeDisplayName(t, "swimlane", lane)}
+        />
         <Item
           icon={lane.locked ? Unlock : Lock}
           label={lane.locked ? "Entsperren" : "Sperren"}
@@ -1513,7 +1517,10 @@ export function CanvasContextMenu({
     const detailView = resolveBoundedContextDetailView(bc, views);
     body = (
       <>
-        <Header title={bc.label} subtitle={t("contextMenu.boundedContext")} />
+        <Header
+          title={bc.label}
+          subtitle={layoutRegionTypeDisplayName(t, "boundedContext", bc)}
+        />
         <Item
           icon={LayoutDashboard}
           label={

@@ -19,6 +19,8 @@ export const detailSidebarEn = {
     },
 
     multiSelectHint: "Align, distribute, and delete via right-click.",
+    layoutRegionTypeDisplayNameHint:
+      "Replaces only the type line in the UI (default: {defaultType}). The technical element type is unchanged.",
 
     fields: {
       label: "Label",
@@ -30,6 +32,7 @@ export const detailSidebarEn = {
       text: "Text",
       description: "Description",
       purpose: "Purpose",
+      layoutRegionTypeDisplayName: "Card type (display)",
       eventSchema: "Event schema",
       attributesPerLine: "Attributes (one per line)",
       methodsPerLine: "Methods (one per line)",

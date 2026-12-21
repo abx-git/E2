@@ -13,6 +13,8 @@ import { useBoardImageSrc } from "@/lib/use-board-image-src";
 import { ImagePreviewDialog } from "@/components/image-preview-dialog";
 import { normalizeCardWebLinks } from "@/lib/card-web-links";
 import { BoundedContextDetailPanel } from "@/components/bounded-context-detail-panel";
+import { LayoutRegionTypeDisplayField } from "@/components/layout-region-type-display-field";
+import { layoutRegionTypeDisplayName } from "@/lib/layout-region-labels";
 import { CardAppearanceControls } from "@/components/card-appearance-controls";
 import { CardColorPresetSwatches } from "@/components/card-color-preset-swatches";
 import { ElementAttributeControls } from "@/components/element-attribute-controls";
@@ -523,7 +525,10 @@ export function ElementDetailSidebar({
     selectedElement?.type !== "boundedContext"
   ) {
     return (
-      <DockPanel title={t("detailSidebar.titles.boundedContext")} t={t}>
+      <DockPanel
+        title={layoutRegionTypeDisplayName(t, "boundedContext", selectedBoundedContext)}
+        t={t}
+      >
         <BoundedContextDetailPanel boundedContext={selectedBoundedContext} />
       </DockPanel>
     );
@@ -533,7 +538,10 @@ export function ElementDetailSidebar({
     const selectedSwimlane = swimlanes.find((lane) => lane.id === selectedElement.id);
     if (selectedSwimlane) {
       return (
-        <DockPanel title={t("detailSidebar.titles.swimlane")} t={t}>
+        <DockPanel
+          title={layoutRegionTypeDisplayName(t, "swimlane", selectedSwimlane)}
+          t={t}
+        >
           <Field label={t("detailSidebar.fields.label")}>
             <input
               className="dock-field"
@@ -541,6 +549,13 @@ export function ElementDetailSidebar({
               onChange={(e) => updateSwimlane(selectedSwimlane.id, { label: e.target.value })}
             />
           </Field>
+          <LayoutRegionTypeDisplayField
+            kind="swimlane"
+            typeDisplayName={selectedSwimlane.typeDisplayName}
+            onChange={(typeDisplayName) =>
+              updateSwimlane(selectedSwimlane.id, { typeDisplayName })
+            }
+          />
           <RegionAppearanceControls
             kind="swimlane"
             elementId={selectedSwimlane.id}
@@ -596,7 +611,7 @@ export function ElementDetailSidebar({
     const bc = boundedContexts.find((b) => b.id === selectedElement.id);
     if (bc) {
       return (
-        <DockPanel title={t("detailSidebar.titles.boundedContext")} t={t}>
+        <DockPanel title={layoutRegionTypeDisplayName(t, "boundedContext", bc)} t={t}>
           <BoundedContextDetailPanel boundedContext={bc} />
         </DockPanel>
       );
