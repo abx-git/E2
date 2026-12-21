@@ -30,14 +30,25 @@ export type EmbedHostBridge = {
   dispose: () => void;
 };
 
+type PendingHostLoad = {
+  json: string;
+  hostFileId: string;
+  editable: boolean;
+  autosave: boolean;
+};
+
 export function createEmbedHostBridge(opts: EmbedHostBridgeOptions): EmbedHostBridge {
   let hostFileId: string | null = null;
   let autosaveEnabled = false;
   let editable = false;
   let revision = 0;
   let lastSyncedPersistKey: string | null = null;
+  let awaitingAckRevision: number | null = null;
   let autosaveTimer: ReturnType<typeof setTimeout> | null = null;
   let unsubscribe: (() => void) | null = null;
+  let pendingHostLoad: PendingHostLoad | null = null;
+  /** Set when a host load is waiting on flush-ack before replacing board state. */
+  let loadBlockedOnFlushRevision: number | null = null;
 
   const postToParent = (payload: Record<string, unknown>) => {
     if (typeof window === "undefined") return;
@@ -57,11 +68,17 @@ export function createEmbedHostBridge(opts: EmbedHostBridgeOptions): EmbedHostBr
     });
   };
 
-  const exportAndSend = (reason: EmbedDocumentReason) => {
-    if (!hostFileId || !editable) return;
+  const isStoreDirtyVsHost = (): boolean => {
+    if (!hostFileId || !editable) return false;
+    return boardPersistKeyFromStoreState() !== lastSyncedPersistKey;
+  };
+
+  const exportAndSend = (reason: EmbedDocumentReason): number | null => {
+    if (!hostFileId || !editable) return null;
     const json = boardJsonFromStoreState();
     revision += 1;
-  const msg = {
+    awaitingAckRevision = revision;
+    const msg = {
       type: EMBED_DOCUMENT_MESSAGE,
       json,
       hostFileId,
@@ -69,11 +86,13 @@ export function createEmbedHostBridge(opts: EmbedHostBridgeOptions): EmbedHostBr
       reason,
     };
     postToParent(msg);
-    postDirty(false);
+    postDirty(true);
+    return revision;
   };
 
   const scheduleAutosave = () => {
     if (!hostFileId || !editable || !autosaveEnabled) return;
+    if (pendingHostLoad) return;
     const key = boardPersistKeyFromStoreState();
     if (key === lastSyncedPersistKey) return;
     if (autosaveTimer) clearTimeout(autosaveTimer);
@@ -104,17 +123,62 @@ export function createEmbedHostBridge(opts: EmbedHostBridgeOptions): EmbedHostBr
     }
   };
 
-  const applyLoad = (json: string, nextHostFileId: string, nextEditable: boolean, nextAutosave: boolean) => {
-    hostFileId = nextHostFileId;
-    editable = nextEditable;
-    autosaveEnabled = nextAutosave;
+  const applyLoad = (load: PendingHostLoad) => {
+    stopStoreWatch();
+    hostFileId = load.hostFileId;
+    editable = load.editable;
+    autosaveEnabled = load.autosave;
     revision = 0;
-    loadEmbedBoardFromText(json, { editable: nextEditable });
+    awaitingAckRevision = null;
+    loadBlockedOnFlushRevision = null;
+    loadEmbedBoardFromText(load.json, { editable: load.editable });
     lastSyncedPersistKey = boardPersistKeyFromStoreState();
     startStoreWatch();
-    opts.onHostFileLoaded?.(nextHostFileId);
-    opts.onHostLoad?.({ hostFileId: nextHostFileId, editable: nextEditable });
+    opts.onHostFileLoaded?.(load.hostFileId);
+    opts.onHostLoad?.({ hostFileId: load.hostFileId, editable: load.editable });
     postDirty(false);
+  };
+
+  const tryApplyPendingLoadAfterFlush = () => {
+    if (!pendingHostLoad || loadBlockedOnFlushRevision === null) return;
+    const load = pendingHostLoad;
+    pendingHostLoad = null;
+    loadBlockedOnFlushRevision = null;
+    applyLoad(load);
+  };
+
+  const handleSaveAck = (ack: { hostFileId: string; ok: boolean; revision?: number }) => {
+    if (hostFileId && ack.hostFileId !== hostFileId) return;
+
+    if (
+      ack.revision !== undefined &&
+      awaitingAckRevision !== null &&
+      ack.revision !== awaitingAckRevision
+    ) {
+      return;
+    }
+
+    if (!ack.ok) {
+      postDirty(true);
+      if (pendingHostLoad && loadBlockedOnFlushRevision !== null) {
+        pendingHostLoad = null;
+        loadBlockedOnFlushRevision = null;
+      }
+      return;
+    }
+
+    awaitingAckRevision = null;
+    lastSyncedPersistKey = boardPersistKeyFromStoreState();
+    postDirty(false);
+
+    if (pendingHostLoad && loadBlockedOnFlushRevision !== null) {
+      if (
+        ack.revision === undefined ||
+        ack.revision === loadBlockedOnFlushRevision
+      ) {
+        tryApplyPendingLoadAfterFlush();
+      }
+    }
   };
 
   return {
@@ -136,11 +200,33 @@ export function createEmbedHostBridge(opts: EmbedHostBridgeOptions): EmbedHostBr
             : hostFileId ?? "default";
         const nextEditable = data.editable === true;
         const nextAutosave = data.autosave ?? nextEditable;
+
+        stopStoreWatch();
         if (autosaveTimer) {
           clearTimeout(autosaveTimer);
           autosaveTimer = null;
         }
-        applyLoad(data.json, nextId, nextEditable, nextAutosave);
+
+        const load: PendingHostLoad = {
+          json: data.json,
+          hostFileId: nextId,
+          editable: nextEditable,
+          autosave: nextAutosave,
+        };
+
+        if (isStoreDirtyVsHost()) {
+          pendingHostLoad = load;
+          const sent = exportAndSend("flush");
+          if (sent === null) {
+            pendingHostLoad = null;
+            applyLoad(load);
+            return;
+          }
+          loadBlockedOnFlushRevision = sent;
+          return;
+        }
+
+        applyLoad(load);
         return;
       }
 
@@ -156,18 +242,15 @@ export function createEmbedHostBridge(opts: EmbedHostBridgeOptions): EmbedHostBr
       }
 
       if (isEmbedSaveAckMessage(event.data)) {
-        const ack = event.data;
-        if (hostFileId && ack.hostFileId !== hostFileId) return;
-        if (ack.ok) {
-          lastSyncedPersistKey = boardPersistKeyFromStoreState();
-          postDirty(false);
-        }
+        handleSaveAck(event.data);
       }
     },
 
     dispose: () => {
       stopStoreWatch();
       hostFileId = null;
+      pendingHostLoad = null;
+      loadBlockedOnFlushRevision = null;
     },
   };
 }

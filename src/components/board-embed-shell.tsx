@@ -187,7 +187,7 @@ export function BoardEmbedShell({
             <ActionsBoardView viewId={activeViewId} />
           ) : (
             <>
-              <BoardCanvas />
+              <BoardCanvas lockCanvasEngine />
               <BoundedContextMobileActions onOpenDetails={() => setPropertiesPanelOpen(true)} />
               <MobileBoardBar />
             </>

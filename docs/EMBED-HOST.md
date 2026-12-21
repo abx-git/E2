@@ -16,7 +16,7 @@ https://abx-git.github.io/E2/embed/?embed=1&editable=1&parentOrigin=https%3A%2F%
 | `e2/embed-load` | parent → child | `{ json, hostFileId, editable?, autosave? }` |
 | `e2/embed-document` | child → parent | `{ json, hostFileId, revision, reason: "autosave" \| "flush" }` |
 | `e2/embed-request-save` | parent → child | `{ hostFileId? }` — immediate export before file switch |
-| `e2/embed-save-ack` | parent → child | `{ hostFileId, ok, error? }` — after persisting to disk |
+| `e2/embed-save-ack` | parent → child | `{ hostFileId, ok, revision?, error? }` — after persisting to disk (`revision` should match the saved `embed-document`) |
 | `e2/embed-dirty` | child → parent | `{ hostFileId, dirty }` — optional UI hint |
 
 **Origin:** The embed page validates `event.origin` against `parentOrigin` query (comma-separated allowlist). Empty allowlist = legacy permissive mode.
@@ -44,7 +44,12 @@ window.addEventListener("message", (evt) => {
   if (evt.data?.type === "e2/embed-document") {
     await writeFile(relativePath, evt.data.json);
     iframe.contentWindow.postMessage(
-      { type: "e2/embed-save-ack", hostFileId: evt.data.hostFileId, ok: true },
+      {
+        type: "e2/embed-save-ack",
+        hostFileId: evt.data.hostFileId,
+        ok: true,
+        revision: evt.data.revision,
+      },
       E2_ORIGIN,
     );
   }
