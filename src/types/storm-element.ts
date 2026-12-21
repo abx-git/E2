@@ -309,6 +309,8 @@ export interface ElementMetadata {
   regionLabelColor?: string;
   regionLabelOpacity?: number;
   regionLocked?: boolean;
+  /** Swimlane / bounded context: custom type line on the card (technical type stays swimlane/boundedContext). */
+  regionTypeDisplayName?: string;
 }
 
 export interface StormElement {
@@ -369,6 +371,8 @@ export type WorkshopFormat =
 export interface Swimlane {
   id: string;
   label: string;
+  /** Optional caption for the layout region type (e.g. Phase instead of Swimlane). */
+  typeDisplayName?: string;
   x: number;
   y: number;
   width: number;
@@ -394,6 +398,8 @@ export interface Swimlane {
 export interface BoundedContext {
   id: string;
   label: string;
+  /** Optional caption for the layout region type (e.g. Subsystem instead of Bounded Context). */
+  typeDisplayName?: string;
   purpose?: string;
   x: number;
   y: number;

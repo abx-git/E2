@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ChevronDown, LayoutDashboard } from "lucide-react";
 
 import { resolveBoundedContextDetailView } from "@/lib/bounded-context-view";
+import { LayoutRegionTypeDisplayField } from "@/components/layout-region-type-display-field";
 import { RegionAppearanceControls } from "@/components/region-appearance-controls";
 import { useStormBoardStore } from "@/store/storm-board-store";
 import type { BoundedContext } from "@/types/storm-element";
@@ -60,6 +61,14 @@ export function BoundedContextDetailPanel({
           onChange={(e) => updateBoundedContext(boundedContext.id, { label: e.target.value })}
         />
       </Field>
+
+      <LayoutRegionTypeDisplayField
+        kind="boundedContext"
+        typeDisplayName={boundedContext.typeDisplayName}
+        onChange={(typeDisplayName) =>
+          updateBoundedContext(boundedContext.id, { typeDisplayName })
+        }
+      />
 
       <Field label={t("detailSidebar.fields.purpose")}>
         <textarea

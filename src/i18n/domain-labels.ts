@@ -113,5 +113,9 @@ export function elementCardTypeCaption(
     const def = findCustomCardType(customCardTypes, element.metadata?.customTypeId);
     if (def) return def.name;
   }
+  if (element.type === "swimlane" || element.type === "boundedContext") {
+    const custom = element.metadata?.regionTypeDisplayName?.trim();
+    if (custom) return custom;
+  }
   return elementTypeLabel(t, element.type);
 }

@@ -19,6 +19,8 @@ export const detailSidebarDe = {
     },
 
     multiSelectHint: "Ausrichten, Verteilen und Löschen über Rechtsklick.",
+    layoutRegionTypeDisplayNameHint:
+      "Ersetzt nur die Typzeile in der UI (Standard: {defaultType}). Das technische Element bleibt unverändert.",
 
     fields: {
       label: "Label",
@@ -30,6 +32,7 @@ export const detailSidebarDe = {
       text: "Text",
       description: "Beschreibung",
       purpose: "Zweck",
+      layoutRegionTypeDisplayName: "Kartentyp (Anzeige)",
       eventSchema: "Event Schema",
       attributesPerLine: "Attribute (eine pro Zeile)",
       methodsPerLine: "Methoden (eine pro Zeile)",

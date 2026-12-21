@@ -17,6 +17,7 @@ type RegionMeta = Pick<
   | "regionLabelColor"
   | "regionLabelOpacity"
   | "regionLocked"
+  | "regionTypeDisplayName"
 >;
 
 function regionMetaFromSource(source: {
@@ -27,6 +28,7 @@ function regionMetaFromSource(source: {
   labelColor?: string;
   labelOpacity?: number;
   locked?: boolean;
+  typeDisplayName?: string;
 }): RegionMeta | undefined {
   const meta: RegionMeta = {
     regionColor: source.color,
@@ -36,6 +38,7 @@ function regionMetaFromSource(source: {
     regionLabelColor: source.labelColor,
     regionLabelOpacity: source.labelOpacity,
     regionLocked: source.locked,
+    regionTypeDisplayName: source.typeDisplayName?.trim() || undefined,
   };
   const hasValue = Object.values(meta).some((v) => v !== undefined);
   return hasValue ? meta : undefined;
@@ -91,6 +94,7 @@ export function elementToSwimlane(el: StormElement): Swimlane | null {
     labelColor: m.regionLabelColor,
     labelOpacity: m.regionLabelOpacity,
     locked: m.regionLocked,
+    typeDisplayName: m.regionTypeDisplayName,
   };
 }
 
@@ -114,6 +118,7 @@ export function elementToBoundedContext(el: StormElement): BoundedContext | null
     labelColor: m.regionLabelColor,
     labelOpacity: m.regionLabelOpacity,
     locked: m.regionLocked,
+    typeDisplayName: m.regionTypeDisplayName,
   };
 }
 
@@ -176,6 +181,11 @@ export function patchRegionElementFromSwimlane(
     else meta.regionLabelOpacity = patch.labelOpacity;
   }
   if ("locked" in patch) meta.regionLocked = patch.locked;
+  if ("typeDisplayName" in patch) {
+    const trimmed = patch.typeDisplayName?.trim();
+    if (!trimmed) delete meta.regionTypeDisplayName;
+    else meta.regionTypeDisplayName = trimmed;
+  }
 
   return {
     ...el,
@@ -208,6 +218,11 @@ export function patchRegionElementFromBoundedContext(
     else meta.regionLabelOpacity = patch.labelOpacity;
   }
   if ("locked" in patch) meta.regionLocked = patch.locked;
+  if ("typeDisplayName" in patch) {
+    const trimmed = patch.typeDisplayName?.trim();
+    if (!trimmed) delete meta.regionTypeDisplayName;
+    else meta.regionTypeDisplayName = trimmed;
+  }
 
   return {
     ...el,

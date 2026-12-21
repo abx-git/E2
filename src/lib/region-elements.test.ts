@@ -49,6 +49,20 @@ describe("region-elements", () => {
     expect(next.elements.some((e) => e.id === "bc1" && e.type === "boundedContext")).toBe(true);
   });
 
+  it("round-trips layout region type display name", () => {
+    const el = boundedContextToElement({
+      id: "bc1",
+      label: "Sales",
+      typeDisplayName: "Subsystem",
+      x: 0,
+      y: 0,
+      width: 300,
+      height: 200,
+    });
+    expect(el.metadata?.regionTypeDisplayName).toBe("Subsystem");
+    expect(deriveBoundedContextsFromElements([el])[0]?.typeDisplayName).toBe("Subsystem");
+  });
+
   it("round-trips bounded context purpose on element", () => {
     const bc = boundedContextToElement({
       id: "bc1",
