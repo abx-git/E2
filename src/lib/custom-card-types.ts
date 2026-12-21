@@ -5,6 +5,7 @@
 
 import { generateStormId } from "@/lib/storm-id";
 import { NOTE_COLORS, type NoteColorStyle } from "@/lib/note-colors";
+import type { StormElement } from "@/types/storm-element";
 
 export interface CustomCardType {
   id: string;
@@ -100,7 +101,25 @@ export function findCustomCardType(
   return types.find((t) => t.id === id) ?? null;
 }
 
+/** Subset of view stereotypes referenced by `customCard` elements (clipboard / E2V slices). */
+export function collectCustomCardTypesForElements(
+  allTypes: readonly CustomCardType[],
+  elements: readonly Pick<StormElement, "type" | "metadata">[],
+): CustomCardType[] {
+  const used = new Set<string>();
+  for (const el of elements) {
+    if (el.type !== "customCard") continue;
+    const id = el.metadata?.customTypeId;
+    if (id) used.add(id);
+  }
+  if (used.size === 0) return [];
+  return allTypes
+    .filter((ct) => used.has(ct.id))
+    .map((ct) => structuredClone(ct));
+}
+
 /** Add definitions from another list when ids are missing on the target view. */
+
 export function mergeCustomCardTypesMissing(
   existing: CustomCardType[],
   incoming: CustomCardType[],

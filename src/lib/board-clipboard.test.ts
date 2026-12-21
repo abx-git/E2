@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import {
   extractClipboardPayload,
+  mergeClipboardCustomTypesIntoView,
   remapClipboardForPaste,
   selectionCentroid,
   takeIdsFromClipboard,
 } from "@/lib/board-clipboard";
+import type { CustomCardType } from "@/lib/custom-card-types";
 import type { BoundedContext, StormElement, Swimlane } from "@/types/storm-element";
 import type { ContextRelation, StormRelation } from "@/types/storm-relation";
 
@@ -149,6 +151,42 @@ describe("board-clipboard", () => {
     const newEnt = remapped.elements.find((e) => e.type === "entity")!;
     expect(newAgg.id).not.toBe("agg");
     expect(newEnt.aggregateId).toBe(newAgg.id);
+  });
+
+  it("carries freeform custom card stereotypes on copy", () => {
+    const types: CustomCardType[] = [
+      { id: "ct1", name: "Port", fill: "#e0f2fe", stroke: "#7dd3fc", ink: "#0c4a6e" },
+      { id: "ct2", name: "Unused", fill: "#fff", stroke: "#000", ink: "#111" },
+    ];
+    const freeformEls: StormElement[] = [
+      {
+        id: "card",
+        type: "customCard",
+        label: "API",
+        x: 0,
+        y: 0,
+        width: 120,
+        height: 64,
+        metadata: { customTypeId: "ct1" },
+      },
+    ];
+    const payload = extractClipboardPayload(
+      freeformEls,
+      [],
+      ["card"],
+      [],
+      [],
+      [],
+      types,
+    );
+    expect(payload!.customCardTypes).toHaveLength(1);
+    expect(payload!.customCardTypes![0]!.id).toBe("ct1");
+
+    const targetTypes: CustomCardType[] = [
+      { id: "other", name: "Local", fill: "#eee", stroke: "#000", ink: "#111" },
+    ];
+    const merged = mergeClipboardCustomTypesIntoView(targetTypes, payload!);
+    expect(merged.map((t) => t.id).sort()).toEqual(["ct1", "other"]);
   });
 
   it("keeps subdomainId when Subdomain is also copied and remaps it", () => {

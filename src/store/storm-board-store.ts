@@ -42,6 +42,7 @@ import { supportsArchDrilldown } from "@/types/storm-element";
 import {
   extractClipboardPayload,
   isClipboardEmpty,
+  mergeClipboardCustomTypesIntoView,
   mergeClipboardPayloads,
   normalizeClipboardPayload,
   remapClipboardForPaste,
@@ -1191,6 +1192,7 @@ export const useStormBoardStore = create<StormBoardState>((set, get) => ({
         s.swimlanes,
         s.boundedContexts,
         s.contextRelations,
+        s.customCardTypes,
       );
       if (!extracted) return {};
       ok = true;
@@ -1240,6 +1242,7 @@ export const useStormBoardStore = create<StormBoardState>((set, get) => ({
       s.swimlanes,
       s.boundedContexts,
       s.contextRelations,
+      s.customCardTypes,
     );
     if (!extracted) return false;
     set({ clipboard: mergeClipboardPayloads(s.clipboard, extracted) });
@@ -1345,7 +1348,15 @@ export const useStormBoardStore = create<StormBoardState>((set, get) => ({
     if (unique.length === 0) return [];
     let newIds: string[] = [];
     commit(set, get, (s) => {
-      const extracted = extractClipboardPayload(s.elements, s.relations, unique);
+      const extracted = extractClipboardPayload(
+        s.elements,
+        s.relations,
+        unique,
+        s.swimlanes,
+        s.boundedContexts,
+        s.contextRelations,
+        s.customCardTypes,
+      );
       if (!extracted) return {};
       const remapped = remapClipboardForPaste(
         extracted,
@@ -1363,7 +1374,9 @@ export const useStormBoardStore = create<StormBoardState>((set, get) => ({
         s.swimlanes,
         s.boundedContexts,
       );
+      const customCardTypes = mergeClipboardCustomTypesIntoView(s.customCardTypes, extracted);
       return {
+        customCardTypes,
         elements,
         relations: [...s.relations, ...remapped.relations],
         selectedElementIds: remapped.newIds,
@@ -1402,7 +1415,9 @@ export const useStormBoardStore = create<StormBoardState>((set, get) => ({
         swimlanes,
         boundedContexts,
       );
+      const customCardTypes = mergeClipboardCustomTypesIntoView(s.customCardTypes, payload);
       return {
+        customCardTypes,
         elements,
         relations: [...s.relations, ...remapped.relations],
         swimlanes,
@@ -1437,8 +1452,12 @@ export const useStormBoardStore = create<StormBoardState>((set, get) => ({
         s.swimlanes,
         s.boundedContexts,
       );
+      const customCardTypes = taken
+        ? mergeClipboardCustomTypesIntoView(s.customCardTypes, taken)
+        : s.customCardTypes;
       return {
         clipboard: remaining,
+        customCardTypes,
         elements,
         relations: [...s.relations, ...remapped.relations],
         selectedElementIds: remapped.newIds,

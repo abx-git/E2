@@ -1,3 +1,8 @@
+import {
+  collectCustomCardTypesForElements,
+  mergeCustomCardTypesMissing,
+  type CustomCardType,
+} from "@/lib/custom-card-types";
 import { generateStormId } from "@/lib/storm-id";
 import {
   boundedContextBounds,
@@ -22,6 +27,8 @@ export interface BoardClipboardPayload {
   swimlanes: Swimlane[];
   boundedContexts: BoundedContext[];
   contextRelations: ContextRelation[];
+  /** Freeform stereotypes used by copied `customCard` elements (per source view). */
+  customCardTypes?: CustomCardType[];
   /** Centroid of selection bounds at cut time (for paste alignment). */
   originX: number;
   originY: number;
@@ -92,9 +99,17 @@ export function normalizeClipboardPayload(
     swimlanes: payload.swimlanes ?? [],
     boundedContexts: payload.boundedContexts ?? [],
     contextRelations: payload.contextRelations ?? [],
+    customCardTypes: payload.customCardTypes ?? [],
     originX: payload.originX,
     originY: payload.originY,
   };
+}
+
+export function mergeClipboardCustomTypesIntoView(
+  viewTypes: CustomCardType[],
+  payload: BoardClipboardPayload,
+): CustomCardType[] {
+  return mergeCustomCardTypesMissing(viewTypes, payload.customCardTypes ?? []);
 }
 
 /**
@@ -109,6 +124,7 @@ export function extractClipboardPayload(
   swimlanes: Swimlane[] = [],
   boundedContexts: BoundedContext[] = [],
   contextRelations: ContextRelation[] = [],
+  viewCustomCardTypes: CustomCardType[] = [],
 ): BoardClipboardPayload | null {
   const selection = normalizeSelection(idsOrSelection);
   const elementIdSet = new Set(selection.elementIds ?? []);
@@ -156,12 +172,17 @@ export function extractClipboardPayload(
   });
 
   const { x, y } = selectionCentroid(cleanedElements, selectedSwimlanes, selectedBcs);
+  const customCardTypes = collectCustomCardTypesForElements(
+    viewCustomCardTypes,
+    cleanedElements,
+  );
   return {
     elements: cleanedElements,
     relations: structuredClone(internalRelations),
     swimlanes: structuredClone(selectedSwimlanes),
     boundedContexts: structuredClone(selectedBcs),
     contextRelations: structuredClone(internalContextRelations),
+    customCardTypes,
     originX: x,
     originY: y,
   };
@@ -179,6 +200,10 @@ export function mergeClipboardPayloads(
   const swimlanes = [...a.swimlanes, ...b.swimlanes];
   const boundedContexts = [...a.boundedContexts, ...b.boundedContexts];
   const contextRelations = [...a.contextRelations, ...b.contextRelations];
+  const customCardTypes = mergeCustomCardTypesMissing(
+    a.customCardTypes ?? [],
+    b.customCardTypes ?? [],
+  );
   const { x, y } = selectionCentroid(elements, swimlanes, boundedContexts);
   return {
     elements,
@@ -186,6 +211,7 @@ export function mergeClipboardPayloads(
     swimlanes,
     boundedContexts,
     contextRelations,
+    customCardTypes,
     originX: x,
     originY: y,
   };
@@ -327,6 +353,10 @@ export function takeIdsFromClipboard(
     normalized.boundedContexts,
   );
 
+  const typeDefs = normalized.customCardTypes ?? [];
+  const takenTypes = collectCustomCardTypesForElements(typeDefs, takenEls);
+  const remainingTypes = collectCustomCardTypesForElements(typeDefs, remainingEls);
+
   const remaining: BoardClipboardPayload | null =
     remainingEls.length === 0 &&
     normalized.swimlanes.length === 0 &&
@@ -338,6 +368,7 @@ export function takeIdsFromClipboard(
           swimlanes: structuredClone(normalized.swimlanes),
           boundedContexts: structuredClone(normalized.boundedContexts),
           contextRelations: structuredClone(normalized.contextRelations),
+          customCardTypes: remainingTypes,
           originX: remainingCentroid.x,
           originY: remainingCentroid.y,
         };
@@ -349,6 +380,7 @@ export function takeIdsFromClipboard(
       swimlanes: [],
       boundedContexts: [],
       contextRelations: [],
+      customCardTypes: takenTypes,
       originX: takenCentroid.x,
       originY: takenCentroid.y,
     },
