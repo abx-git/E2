@@ -13,6 +13,7 @@ import {
   buildBoardSnapshot,
   createDefaultBoardDocument,
   createEmptyBoardView,
+  normalizeBoardView,
   stringifyExportedDocument,
 } from "@/lib/storm-json";
 import { generateStormId } from "@/lib/storm-id";
@@ -116,6 +117,78 @@ describe("embed-host-bridge", () => {
 
     const dirtyAfterAck = posted.filter((m) => (m as { type?: string }).type === EMBED_DIRTY_MESSAGE);
     expect(dirtyAfterAck.some((m) => (m as { dirty?: boolean }).dirty === false)).toBe(true);
+  });
+
+  it("moves BC contents into a new detail view after host load", () => {
+    const viewId = generateStormId();
+    const bcId = "bc-host-1";
+    const innerId = "card-in-bc";
+    const outerId = "card-out";
+    const doc = createDefaultBoardDocument({
+      title: "BC embed test",
+      activeViewId: viewId,
+      views: [
+        normalizeBoardView({
+          id: viewId,
+          name: "Overview",
+          modelingMode: "eventStorming",
+          elements: [
+            {
+              id: bcId,
+              type: "boundedContext",
+              label: "Orders",
+              x: 0,
+              y: 0,
+              width: 400,
+              height: 300,
+            },
+            {
+              id: innerId,
+              type: "domainEvent",
+              label: "Placed",
+              x: 40,
+              y: 40,
+              width: 120,
+              height: 60,
+              boundedContextId: bcId,
+            },
+            {
+              id: outerId,
+              type: "actor",
+              label: "User",
+              x: 500,
+              y: 0,
+              width: 80,
+              height: 40,
+            },
+          ],
+          connectors: [
+            {
+              id: "c-ext",
+              source: { attach: "element", id: outerId },
+              target: { attach: "element", id: innerId },
+            },
+          ],
+        }),
+      ],
+    });
+    const json = stringifyExportedDocument(buildBoardSnapshot(doc));
+    const bridge = createEmbedHostBridge({ allowedParentOrigins: [parentOrigin] });
+    bridge.handleMessage({
+      origin: parentOrigin,
+      data: { type: EMBED_LOAD_MESSAGE, json, hostFileId: "x.e2.json", editable: true },
+    } as MessageEvent);
+
+    const detailId = useStormBoardStore.getState().openBoundedContextView(bcId);
+    expect(detailId).toBeTruthy();
+
+    const state = useStormBoardStore.getState();
+    const parent = state.views.find((v) => v.id === viewId);
+    expect(parent?.elements.some((e) => e.id === innerId)).toBe(false);
+    expect(parent?.connectors?.[0]?.target).toEqual({ attach: "boundedContext", id: bcId });
+    const child = state.views.find((v) => v.id === detailId);
+    expect(child?.elements.filter((e) => e.type !== "boundedContext").length).toBeGreaterThan(0);
+    expect(state.activeViewId).toBe(detailId);
   });
 
   it("does not apply stale same-file embed-load after dirty flush", () => {

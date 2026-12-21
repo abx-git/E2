@@ -198,6 +198,23 @@ export function resolveBoundedContextOnCanvas(
   );
 }
 
+/**
+ * Parent overview still holds BC contents that belong in the linked detail view
+ * (e.g. link was set without a prior move, or embed host rewound state).
+ */
+export function boundedContextDetailMovePendingOnView(
+  view: CanvasBoardView,
+  bcId: string,
+): boolean {
+  const slice = sliceBoundedContextForDetailView(view, bcId);
+  if (!slice) return false;
+  const movingElementIds = new Set(
+    slice.elements.filter((e) => e.type !== "boundedContext").map((e) => e.id),
+  );
+  if (movingElementIds.size === 0) return false;
+  return view.elements.some((e) => movingElementIds.has(e.id));
+}
+
 function connectorBothEndsInMoveSet(
   c: BoardConnector,
   contentElementIds: Set<string>,

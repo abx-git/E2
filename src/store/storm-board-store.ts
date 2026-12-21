@@ -24,6 +24,7 @@ import {
   buildDetailViewFromBoundedContextSlice,
   resolveBoundedContextOnCanvas,
   resolveBoundedContextViewNavigation,
+  boundedContextDetailMovePendingOnView,
   sliceBoundedContextForDetailView,
   stripParentViewAfterBoundedContextMove,
 } from "@/lib/bounded-context-view";
@@ -2600,32 +2601,36 @@ export const useStormBoardStore = create<StormBoardState>((set, get) => ({
       if (!bc) return {};
 
       const linkedViewId = bc.detailViewId?.trim();
-      if (linkedViewId) {
-        const linked = views.find((v) => v.id === linkedViewId);
-        if (linked) {
-          resultId = linked.id;
-          return {
-            views,
-            activeViewId: linked.id,
-            viewReturnStack: pushViewReturnStack(
-              s.viewReturnStack,
-              s.activeViewId,
-              linked.id,
-            ),
-            ...applyViewToFlatPatch(linked),
-            ...CLEAR_SELECTION_PATCH,
-            past: [],
-            future: [],
-            gestureActive: false,
-            gestureSnapshotTaken: false,
-          };
-        }
+      const linked =
+        linkedViewId !== undefined && linkedViewId !== ""
+          ? views.find((v) => v.id === linkedViewId)
+          : undefined;
+      const movePending = boundedContextDetailMovePendingOnView(activeView, bcId);
+
+      if (linkedViewId && linked && !movePending) {
+        resultId = linked.id;
+        return {
+          views,
+          activeViewId: linked.id,
+          viewReturnStack: pushViewReturnStack(
+            s.viewReturnStack,
+            s.activeViewId,
+            linked.id,
+          ),
+          ...applyViewToFlatPatch(linked),
+          ...CLEAR_SELECTION_PATCH,
+          past: [],
+          future: [],
+          gestureActive: false,
+          gestureSnapshotTaken: false,
+        };
       }
 
       const slice = sliceBoundedContextForDetailView(activeView, bcId);
       if (!slice) return {};
 
-      const newViewId = generateStormId();
+      const newViewId =
+        movePending && linkedViewId && linked ? linkedViewId : generateStormId();
       const viewName = bc.label.trim() || `Sicht ${views.length + 1}`;
       const newView = buildDetailViewFromBoundedContextSlice(slice, {
         id: newViewId,
@@ -2645,9 +2650,12 @@ export const useStormBoardStore = create<StormBoardState>((set, get) => ({
         ...withSyncedRegions(linkedOriginElements),
       };
 
-      const updatedViews = views.map((v) =>
+      let updatedViews = views.map((v) =>
         v.id === activeView.id && isCanvasBoardView(v) ? originView : v,
       );
+      if (linked && movePending) {
+        updatedViews = updatedViews.filter((v) => v.id !== linked.id);
+      }
 
       resultId = newViewId;
       return {
