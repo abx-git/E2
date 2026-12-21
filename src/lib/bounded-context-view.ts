@@ -14,6 +14,7 @@ import {
   elementIdsInBoundedContext,
   rectFullyContains,
 } from "@/lib/region-containment";
+import { deriveBoundedContextsFromElements } from "@/lib/region-elements";
 import type { BoardConnector, ConnectorEndpoint } from "@/types/board-connector";
 import type { BoundedContext, ModelingMode, StormElement, Swimlane, WorkshopFormat } from "@/types/storm-element";
 import type { ContextRelation, StormRelation } from "@/types/storm-relation";
@@ -84,7 +85,8 @@ export function extractBoundedContextViewPayload(
   contextRelations: ContextRelation[],
   _swimlanes: Swimlane[] = [],
 ): BoardClipboardPayload | null {
-  const bc = boundedContexts.find((b) => b.id === bcId);
+  const contexts = boundedContextsOnCanvas(elements);
+  const bc = resolveBoundedContextOnCanvas(bcId, elements, boundedContexts);
   if (!bc) return null;
 
   const internalElementIds = new Set(elementIdsInBoundedContext(elements, bc));
@@ -107,7 +109,7 @@ export function extractBoundedContextViewPayload(
   }
 
   for (const extBcId of externalBcIds) {
-    const extBc = boundedContexts.find((b) => b.id === extBcId);
+    const extBc = contexts.find((b) => b.id === extBcId);
     if (!extBc) continue;
     for (const id of elementIdsInBoundedContext(elements, extBc)) {
       externalElementIds.add(id);
@@ -117,8 +119,11 @@ export function extractBoundedContextViewPayload(
   const allElementIds = new Set([...internalElementIds, ...externalElementIds]);
   const allBcIds = new Set([...internalBcIds, ...externalBcIds]);
 
-  const selectedElements = elements.filter((e) => allElementIds.has(e.id));
-  const selectedBcs = boundedContexts.filter((b) => allBcIds.has(b.id));
+  const selectedElements = elements.filter(
+    (e) =>
+      allElementIds.has(e.id) && e.type !== "boundedContext" && e.type !== "swimlane",
+  );
+  const selectedBcs = contexts.filter((b) => allBcIds.has(b.id));
 
   if (selectedElements.length === 0 && selectedBcs.length === 0) return null;
 
@@ -167,6 +172,23 @@ export interface BoundedContextDetailExtract {
 /**
  * Elements and nested regions fully inside `bcId` for a new detail view (no external refs).
  */
+/** BC metadata lives on region elements; persisted views often have empty `boundedContexts[]`. */
+export function boundedContextsOnCanvas(elements: StormElement[]): BoundedContext[] {
+  return deriveBoundedContextsFromElements(elements);
+}
+
+export function resolveBoundedContextOnCanvas(
+  bcId: string,
+  elements: StormElement[],
+  boundedContexts: BoundedContext[] = [],
+): BoundedContext | null {
+  return (
+    boundedContextsOnCanvas(elements).find((b) => b.id === bcId) ??
+    boundedContexts.find((b) => b.id === bcId) ??
+    null
+  );
+}
+
 export function extractBoundedContextInternalForDetailView(
   bcId: string,
   elements: StormElement[],
@@ -174,11 +196,12 @@ export function extractBoundedContextInternalForDetailView(
   boundedContexts: BoundedContext[],
   contextRelations: ContextRelation[],
 ): BoundedContextDetailExtract | null {
-  const bc = boundedContexts.find((b) => b.id === bcId);
+  const contexts = boundedContextsOnCanvas(elements);
+  const bc = resolveBoundedContextOnCanvas(bcId, elements, boundedContexts);
   if (!bc) return null;
 
   const outer = boundedContextBounds(bc);
-  const nestedBcs = boundedContexts.filter(
+  const nestedBcs = contexts.filter(
     (b) => b.id !== bcId && rectFullyContains(outer, boundedContextBounds(b)),
   );
   const movedNestedBcIds = new Set(nestedBcs.map((b) => b.id));
@@ -314,7 +337,7 @@ export function applyOverviewAfterBoundedContextDetailCreate(
     .filter((c): c is BoardConnector => c !== null);
 
   const elements = view.elements
-    .filter((e) => !movedElementIds.has(e.id))
+    .filter((e) => !movedElementIds.has(e.id) && !movedNestedBcIds.has(e.id))
     .map((e) => {
       let next = e;
       if (next.boundedContextId && movedNestedBcIds.has(next.boundedContextId)) {
@@ -335,7 +358,11 @@ export function applyOverviewAfterBoundedContextDetailCreate(
   return {
     ...view,
     elements,
-    boundedContexts: view.boundedContexts.filter((b) => !movedNestedBcIds.has(b.id)),
+    boundedContexts: boundedContextsOnCanvas(
+      view.elements.filter(
+        (e) => !movedElementIds.has(e.id) && !movedNestedBcIds.has(e.id),
+      ),
+    ),
     relations,
     contextRelations: view.contextRelations
       .filter((r) => !movedContextRelationIds.has(r.id))

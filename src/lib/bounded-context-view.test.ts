@@ -8,12 +8,31 @@ import {
   resolveBoundedContextDetailView,
   resolveBoundedContextViewNavigation,
 } from "@/lib/bounded-context-view";
-import { createEmptyBoardView, type CanvasBoardView } from "@/lib/storm-json";
+import { createEmptyBoardView, normalizeBoardView, type CanvasBoardView } from "@/lib/storm-json";
 import type { BoardConnector } from "@/types/board-connector";
 import type { BoundedContext, StormElement } from "@/types/storm-element";
 import type { ContextRelation, StormRelation } from "@/types/storm-relation";
 
 const elements: StormElement[] = [
+  {
+    id: "bc1",
+    type: "boundedContext",
+    label: "Orders",
+    x: 0,
+    y: 0,
+    width: 180,
+    height: 120,
+  },
+  {
+    id: "bc2",
+    type: "boundedContext",
+    label: "Billing",
+    x: 300,
+    y: 0,
+    width: 200,
+    height: 120,
+    detailViewId: "v-existing",
+  },
   {
     id: "a",
     type: "domainEvent",
@@ -59,6 +78,42 @@ describe("bounded-context-view", () => {
     expect(payload!.boundedContexts.find((b) => b.id === "bc2")!.detailViewId).toBeUndefined();
   });
 
+  it("internal extract works when view.boundedContexts is empty (flushed canvas)", () => {
+    const bcEl: StormElement = {
+      id: "bc1",
+      type: "boundedContext",
+      label: "Orders",
+      x: 0,
+      y: 0,
+      width: 400,
+      height: 300,
+    };
+    const inner: StormElement = {
+      id: "a",
+      type: "domainEvent",
+      label: "A",
+      x: 20,
+      y: 20,
+      width: 100,
+      height: 50,
+      boundedContextId: "bc1",
+    };
+    const view = normalizeBoardView({
+      id: "v0",
+      name: "Overview",
+      elements: [bcEl, inner],
+    });
+    expect(view.boundedContexts).toEqual([]);
+    const internal = extractBoundedContextInternalForDetailView(
+      "bc1",
+      view.elements,
+      [],
+      view.boundedContexts,
+      [],
+    );
+    expect(internal?.payload.elements.map((e) => e.id)).toEqual(["a"]);
+  });
+
   it("internal detail extract moves only elements inside the BC", () => {
     const internal = extractBoundedContextInternalForDetailView(
       "bc1",
@@ -97,11 +152,12 @@ describe("bounded-context-view", () => {
       connectors: [connector],
     });
     const next = applyOverviewAfterBoundedContextDetailCreate(view, "bc1", internal);
-    expect(next.elements.map((e) => e.id).sort()).toEqual(["b", "c"]);
+    expect(next.elements.map((e) => e.id).sort()).toEqual(["b", "bc1", "bc2", "c"]);
     expect(next.relations.find((r) => r.id === "r1")!.targetId).toBe("bc1");
     expect(next.relations.find((r) => r.id === "r2")).toBeDefined();
     expect(next.connectors[0]!.target).toEqual({ attach: "boundedContext", id: "bc1" });
-    expect(next.boundedContexts.map((b) => b.id)).toEqual(["bc1", "bc2"]);
+    expect(next.elements.some((e) => e.id === "bc1" && e.type === "boundedContext")).toBe(true);
+    expect(next.elements.some((e) => e.id === "bc2")).toBe(true);
   });
 
   it("builds a board view with remapped ids", () => {
