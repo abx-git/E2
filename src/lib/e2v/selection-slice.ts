@@ -1,7 +1,7 @@
 import type { ClipboardSelection } from "@/lib/board-clipboard";
 import type { CanvasBoardView } from "@/lib/storm-json";
 import type { BoardConnector, ConnectorEndpoint } from "@/types/board-connector";
-import type { CustomCardType } from "@/lib/custom-card-types";
+import { collectCustomCardTypesForElements } from "@/lib/custom-card-types";
 
 export interface E2vSelectionInput {
   selection: ClipboardSelection;
@@ -43,20 +43,6 @@ function connectorIncluded(
     return false;
   }
   return srcOk && tgtOk;
-}
-
-function customTypesForElements(
-  all: CustomCardType[],
-  elements: { type: string; metadata?: { customTypeId?: string } }[],
-): CustomCardType[] {
-  const used = new Set<string>();
-  for (const el of elements) {
-    if (el.type !== "customCard") continue;
-    const id = el.metadata?.customTypeId;
-    if (id) used.add(id);
-  }
-  if (used.size === 0) return [];
-  return all.filter((ct) => used.has(ct.id));
 }
 
 /**
@@ -120,7 +106,10 @@ export function sliceCanvasViewForSelection(
     return next;
   });
 
-  const customCardTypes = customTypesForElements(view.customCardTypes ?? [], cleanedElements);
+  const customCardTypes = collectCustomCardTypesForElements(
+    view.customCardTypes ?? [],
+    cleanedElements,
+  );
 
   return {
     ...structuredClone(view),

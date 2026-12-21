@@ -230,6 +230,7 @@ export function buildLinkedDetailViewFromSlice(
     slice.swimlanes,
     slice.boundedContexts,
     slice.contextRelations,
+    slice.customCardTypes ?? [],
   );
   if (!payload) {
     return createEmptyBoardView({
