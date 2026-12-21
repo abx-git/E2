@@ -21,11 +21,11 @@ import {
   regionElementLocked,
 } from "@/lib/region-elements";
 import {
-  buildBoardViewFromBoundedContextPayload,
-  applyOverviewAfterBoundedContextDetailCreate,
-  extractBoundedContextInternalForDetailView,
+  buildDetailViewFromBoundedContextSlice,
   resolveBoundedContextOnCanvas,
   resolveBoundedContextViewNavigation,
+  sliceBoundedContextForDetailView,
+  stripParentViewAfterBoundedContextMove,
 } from "@/lib/bounded-context-view";
 import {
   buildBoardViewFromBuildingBlock,
@@ -2622,29 +2622,19 @@ export const useStormBoardStore = create<StormBoardState>((set, get) => ({
         }
       }
 
-      const extracted = extractBoundedContextInternalForDetailView(
-        bcId,
-        activeView.elements,
-        activeView.relations,
-        deriveBoundedContextsFromElements(activeView.elements),
-        activeView.contextRelations,
-      );
-      if (!extracted) return {};
+      const slice = sliceBoundedContextForDetailView(activeView, bcId);
+      if (!slice) return {};
 
       const newViewId = generateStormId();
       const viewName = bc.label.trim() || `Sicht ${views.length + 1}`;
-      const newView = buildBoardViewFromBoundedContextPayload(extracted.payload, {
+      const newView = buildDetailViewFromBoundedContextSlice(slice, {
         id: newViewId,
         name: viewName,
         modelingMode: activeView.modelingMode,
         workshopFormat: activeView.workshopFormat,
       });
 
-      const strippedOrigin = applyOverviewAfterBoundedContextDetailCreate(
-        activeView,
-        bcId,
-        extracted,
-      );
+      const strippedOrigin = stripParentViewAfterBoundedContextMove(activeView, slice, bcId);
       const linkedOriginElements = strippedOrigin.elements.map((e) =>
         e.id === bcId && e.type === "boundedContext"
           ? patchRegionElementFromBoundedContext(e, { detailViewId: newViewId })
