@@ -144,6 +144,15 @@ export function createEmbedHostBridge(opts: EmbedHostBridgeOptions): EmbedHostBr
     const load = pendingHostLoad;
     pendingHostLoad = null;
     loadBlockedOnFlushRevision = null;
+    // Same host file: flush already exported current editor state — do not rewind
+    // to the stale JSON that triggered the guarded load (e.g. fsidx follow-parent).
+    if (hostFileId && load.hostFileId === hostFileId) {
+      lastSyncedPersistKey = boardPersistKeyFromStoreState();
+      postDirty(isStoreDirtyVsHost());
+      opts.onHostLoad?.({ hostFileId: load.hostFileId, editable: load.editable });
+      startStoreWatch();
+      return;
+    }
     applyLoad(load);
   };
 

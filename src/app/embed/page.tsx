@@ -87,7 +87,7 @@ export default function EmbedPage() {
     return () => window.removeEventListener("message", onMessage);
   }, [allowedParentOrigins]);
 
-  const allowViewManagement = editable && (hostManaged || editable);
+  const allowViewManagement = editable;
 
   return (
     <div className="h-dvh w-full">
