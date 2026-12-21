@@ -24,6 +24,7 @@ import {
   buildBoardViewFromBoundedContextPayload,
   applyOverviewAfterBoundedContextDetailCreate,
   extractBoundedContextInternalForDetailView,
+  resolveBoundedContextOnCanvas,
   resolveBoundedContextViewNavigation,
 } from "@/lib/bounded-context-view";
 import {
@@ -2594,8 +2595,8 @@ export const useStormBoardStore = create<StormBoardState>((set, get) => ({
       const activeView = resolveActiveView(views, s.activeViewId);
       if (!isCanvasBoardView(activeView)) return {};
       const bc =
-        activeView.boundedContexts.find((b) => b.id === bcId) ??
-        s.boundedContexts.find((b) => b.id === bcId);
+        resolveBoundedContextOnCanvas(bcId, activeView.elements, s.boundedContexts) ??
+        resolveBoundedContextOnCanvas(bcId, s.elements, s.boundedContexts);
       if (!bc) return {};
 
       const linkedViewId = bc.detailViewId?.trim();
@@ -2621,18 +2622,18 @@ export const useStormBoardStore = create<StormBoardState>((set, get) => ({
         }
       }
 
-      const extract = extractBoundedContextInternalForDetailView(
+      const extracted = extractBoundedContextInternalForDetailView(
         bcId,
         activeView.elements,
         activeView.relations,
-        activeView.boundedContexts,
+        deriveBoundedContextsFromElements(activeView.elements),
         activeView.contextRelations,
       );
-      if (!extract) return {};
+      if (!extracted) return {};
 
       const newViewId = generateStormId();
       const viewName = bc.label.trim() || `Sicht ${views.length + 1}`;
-      const newView = buildBoardViewFromBoundedContextPayload(extract.payload, {
+      const newView = buildBoardViewFromBoundedContextPayload(extracted.payload, {
         id: newViewId,
         name: viewName,
         modelingMode: activeView.modelingMode,
@@ -2642,13 +2643,16 @@ export const useStormBoardStore = create<StormBoardState>((set, get) => ({
       const strippedOrigin = applyOverviewAfterBoundedContextDetailCreate(
         activeView,
         bcId,
-        extract,
+        extracted,
+      );
+      const linkedOriginElements = strippedOrigin.elements.map((e) =>
+        e.id === bcId && e.type === "boundedContext"
+          ? patchRegionElementFromBoundedContext(e, { detailViewId: newViewId })
+          : e,
       );
       const originView: typeof activeView = {
         ...strippedOrigin,
-        boundedContexts: strippedOrigin.boundedContexts.map((b) =>
-          b.id === bcId ? { ...b, detailViewId: newViewId } : b,
-        ),
+        ...withSyncedRegions(linkedOriginElements),
       };
 
       const updatedViews = views.map((v) =>
