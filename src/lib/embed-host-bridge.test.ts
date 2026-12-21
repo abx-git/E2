@@ -2,10 +2,12 @@ import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 
 import { createEmbedHostBridge } from "@/lib/embed-host-bridge";
 import {
+  EMBED_DIRTY_MESSAGE,
   EMBED_DOCUMENT_MESSAGE,
   EMBED_LOAD_MESSAGE,
   EMBED_READY_MESSAGE,
   EMBED_REQUEST_SAVE_MESSAGE,
+  EMBED_SAVE_ACK_MESSAGE,
 } from "@/lib/embed-messages";
 import {
   buildBoardSnapshot,
@@ -67,5 +69,50 @@ describe("embed-host-bridge", () => {
     ) as { reason?: string; hostFileId?: string } | undefined;
     expect(docMsg?.reason).toBe("flush");
     expect(docMsg?.hostFileId).toBe("proj/board.e2.json");
+  });
+
+  it("keeps dirty until save-ack", () => {
+    const doc = createDefaultBoardDocument({ title: "Host test" });
+    const json = stringifyExportedDocument(buildBoardSnapshot(doc));
+    const bridge = createEmbedHostBridge({ allowedParentOrigins: [parentOrigin] });
+
+    bridge.handleMessage({
+      origin: parentOrigin,
+      data: {
+        type: EMBED_LOAD_MESSAGE,
+        json,
+        hostFileId: "proj/board.e2.json",
+        editable: true,
+      },
+    } as MessageEvent);
+
+    useStormBoardStore.getState().setTitle("Changed");
+    posted.length = 0;
+    bridge.handleMessage({
+      origin: parentOrigin,
+      data: { type: EMBED_REQUEST_SAVE_MESSAGE, hostFileId: "proj/board.e2.json" },
+    } as MessageEvent);
+
+    const dirtyBeforeAck = posted.filter((m) => (m as { type?: string }).type === EMBED_DIRTY_MESSAGE);
+    expect(dirtyBeforeAck.some((m) => (m as { dirty?: boolean }).dirty === true)).toBe(true);
+    expect(dirtyBeforeAck.some((m) => (m as { dirty?: boolean }).dirty === false)).toBe(false);
+
+    const flushed = posted.find(
+      (m) => (m as { type?: string }).type === EMBED_DOCUMENT_MESSAGE,
+    ) as { revision?: number } | undefined;
+    expect(flushed?.revision).toBeDefined();
+
+    bridge.handleMessage({
+      origin: parentOrigin,
+      data: {
+        type: EMBED_SAVE_ACK_MESSAGE,
+        hostFileId: "proj/board.e2.json",
+        ok: true,
+        revision: flushed!.revision,
+      },
+    } as MessageEvent);
+
+    const dirtyAfterAck = posted.filter((m) => (m as { type?: string }).type === EMBED_DIRTY_MESSAGE);
+    expect(dirtyAfterAck.some((m) => (m as { dirty?: boolean }).dirty === false)).toBe(true);
   });
 });

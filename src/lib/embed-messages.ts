@@ -40,6 +40,8 @@ export type EmbedSaveAckMessage = {
   type: typeof EMBED_SAVE_ACK_MESSAGE;
   hostFileId: string;
   ok: boolean;
+  /** Must match the `revision` from the acknowledged `e2/embed-document` when set. */
+  revision?: number;
   error?: string;
 };
 

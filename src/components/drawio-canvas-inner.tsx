@@ -17,6 +17,7 @@ import {
   selectionFromMxCells,
   type MxCellLike,
 } from "@/lib/drawio/mx-to-board";
+import { e2RefFromMxCell } from "@/lib/drawio/cell-ids";
 import { drawioModelSyncKey } from "@/lib/drawio/board-sync-key";
 import { createDrawioStoreSyncCoalescer } from "@/lib/drawio/sync-coalesce";
 import { exportCanvasBackground } from "@/lib/board-export-visual";
@@ -179,7 +180,70 @@ export default function DrawioCanvasInner() {
     };
     selectionModel.addListener(InternalEvent.CHANGE, onSelectionChange);
 
+    const onContextMenu = (e: MouseEvent) => {
+      e.preventDefault();
+      if (loadingFromStoreRef.current) return;
+      const bounds = boundsRef.current;
+      const pt = graph.getPointForEvent(e);
+      const cell = graph.getCellAt(pt.x, pt.y);
+      const store = useStormBoardStore.getState();
+      const worldX = bounds ? pt.x - bounds.ox : pt.x;
+      const worldY = bounds ? pt.y - bounds.oy : pt.y;
+
+      if (!cell || cell.isEdge?.()) {
+        const edge = cell?.isEdge?.() ? cell : null;
+        if (edge) {
+          const like = cellToLike(edge);
+          const ref = e2RefFromMxCell(like.id, like.style);
+          if (ref.kind === "connector" && ref.e2Id) {
+            store.selectConnector(ref.e2Id);
+            store.openContextMenu(e.clientX, e.clientY, { kind: "connector", id: ref.e2Id });
+            return;
+          }
+        }
+        store.openContextMenu(e.clientX, e.clientY, {
+          kind: "canvas",
+          worldX,
+          worldY,
+        });
+        return;
+      }
+
+      const like = cellToLike(cell);
+      const ref = e2RefFromMxCell(like.id, like.style);
+      if (ref.kind === "element" && ref.e2Id) {
+        if (!store.selectedElementIds.includes(ref.e2Id)) {
+          store.selectElement(ref.e2Id);
+        }
+        const ids = store.selectedElementIds.includes(ref.e2Id)
+          ? store.selectedElementIds
+          : [ref.e2Id];
+        store.openContextMenu(
+          e.clientX,
+          e.clientY,
+          ids.length > 1 ? { kind: "elements", ids } : { kind: "element", id: ref.e2Id },
+        );
+        return;
+      }
+      if (ref.kind === "swimlane" && ref.e2Id) {
+        store.openContextMenu(e.clientX, e.clientY, { kind: "swimlane", id: ref.e2Id });
+        return;
+      }
+      if (ref.kind === "boundedContext" && ref.e2Id) {
+        store.openContextMenu(e.clientX, e.clientY, { kind: "boundedContext", id: ref.e2Id });
+        return;
+      }
+      store.openContextMenu(e.clientX, e.clientY, {
+        kind: "canvas",
+        worldX,
+        worldY,
+      });
+    };
+
+    container.addEventListener("contextmenu", onContextMenu);
+
     return () => {
+      container.removeEventListener("contextmenu", onContextMenu);
       coalescerRef.current.cancel();
       selectionModel.removeListener(onSelectionChange);
       model.removeListener(onModelChange);
