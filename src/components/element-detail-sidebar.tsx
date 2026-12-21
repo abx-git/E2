@@ -517,6 +517,18 @@ export function ElementDetailSidebar({
     );
   }
 
+  if (
+    selectedBoundedContext &&
+    selectedElementIds.length === 0 &&
+    selectedElement?.type !== "boundedContext"
+  ) {
+    return (
+      <DockPanel title={t("detailSidebar.titles.boundedContext")} t={t}>
+        <BoundedContextDetailPanel boundedContext={selectedBoundedContext} />
+      </DockPanel>
+    );
+  }
+
   if (selectedElement?.type === "swimlane") {
     const selectedSwimlane = swimlanes.find((lane) => lane.id === selectedElement.id);
     if (selectedSwimlane) {

@@ -22,7 +22,8 @@ import {
 } from "@/lib/region-elements";
 import {
   buildBoardViewFromBoundedContextPayload,
-  extractBoundedContextViewPayload,
+  applyOverviewAfterBoundedContextDetailCreate,
+  extractBoundedContextInternalForDetailView,
   resolveBoundedContextViewNavigation,
 } from "@/lib/bounded-context-view";
 import {
@@ -2620,34 +2621,39 @@ export const useStormBoardStore = create<StormBoardState>((set, get) => ({
         }
       }
 
-      const payload = extractBoundedContextViewPayload(
+      const extract = extractBoundedContextInternalForDetailView(
         bcId,
         activeView.elements,
         activeView.relations,
         activeView.boundedContexts,
         activeView.contextRelations,
-        activeView.swimlanes,
       );
-      if (!payload) return {};
+      if (!extract) return {};
 
       const newViewId = generateStormId();
       const viewName = bc.label.trim() || `Sicht ${views.length + 1}`;
-      const newView = buildBoardViewFromBoundedContextPayload(payload, {
+      const newView = buildBoardViewFromBoundedContextPayload(extract.payload, {
         id: newViewId,
         name: viewName,
         modelingMode: activeView.modelingMode,
         workshopFormat: activeView.workshopFormat,
       });
 
-      const updatedViews = views.map((v) => {
-        if (v.id !== activeView.id || !isCanvasBoardView(v)) return v;
-        return {
-          ...v,
-          boundedContexts: v.boundedContexts.map((b) =>
-            b.id === bcId ? { ...b, detailViewId: newViewId } : b,
-          ),
-        };
-      });
+      const strippedOrigin = applyOverviewAfterBoundedContextDetailCreate(
+        activeView,
+        bcId,
+        extract,
+      );
+      const originView: typeof activeView = {
+        ...strippedOrigin,
+        boundedContexts: strippedOrigin.boundedContexts.map((b) =>
+          b.id === bcId ? { ...b, detailViewId: newViewId } : b,
+        ),
+      };
+
+      const updatedViews = views.map((v) =>
+        v.id === activeView.id && isCanvasBoardView(v) ? originView : v,
+      );
 
       resultId = newViewId;
       return {

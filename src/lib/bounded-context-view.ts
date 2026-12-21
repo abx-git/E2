@@ -8,8 +8,13 @@ import {
   detailViewPasteTarget,
   initialViewportForDetailView,
 } from "@/lib/selection-linked-view";
-import { createEmptyBoardView, type BoardView } from "@/lib/storm-json";
-import { elementIdsInBoundedContext } from "@/lib/region-containment";
+import { createEmptyBoardView, type BoardView, type CanvasBoardView } from "@/lib/storm-json";
+import {
+  boundedContextBounds,
+  elementIdsInBoundedContext,
+  rectFullyContains,
+} from "@/lib/region-containment";
+import type { BoardConnector, ConnectorEndpoint } from "@/types/board-connector";
 import type { BoundedContext, ModelingMode, StormElement, Swimlane, WorkshopFormat } from "@/types/storm-element";
 import type { ContextRelation, StormRelation } from "@/types/storm-relation";
 
@@ -148,6 +153,195 @@ export function extractBoundedContextViewPayload(
     contextRelations: structuredClone(selectedContextRelations),
     originX: x,
     originY: y,
+  };
+}
+
+export interface BoundedContextDetailExtract {
+  payload: BoardClipboardPayload;
+  movedElementIds: Set<string>;
+  movedNestedBcIds: Set<string>;
+  movedRelationIds: Set<string>;
+  movedContextRelationIds: Set<string>;
+}
+
+/**
+ * Elements and nested regions fully inside `bcId` for a new detail view (no external refs).
+ */
+export function extractBoundedContextInternalForDetailView(
+  bcId: string,
+  elements: StormElement[],
+  relations: StormRelation[],
+  boundedContexts: BoundedContext[],
+  contextRelations: ContextRelation[],
+): BoundedContextDetailExtract | null {
+  const bc = boundedContexts.find((b) => b.id === bcId);
+  if (!bc) return null;
+
+  const outer = boundedContextBounds(bc);
+  const nestedBcs = boundedContexts.filter(
+    (b) => b.id !== bcId && rectFullyContains(outer, boundedContextBounds(b)),
+  );
+  const movedNestedBcIds = new Set(nestedBcs.map((b) => b.id));
+  const movedBcIds = new Set([bcId, ...movedNestedBcIds]);
+
+  const insideIds = elementIdsInBoundedContext(elements, bc);
+  const movedElementIds = new Set(
+    insideIds.filter((id) => id !== bcId && !movedNestedBcIds.has(id)),
+  );
+
+  const movedElements = elements.filter((e) => movedElementIds.has(e.id));
+  const movedRelations = relations.filter(
+    (r) => movedElementIds.has(r.sourceId) && movedElementIds.has(r.targetId),
+  );
+  const movedContextRelations = contextRelations.filter(
+    (r) => movedBcIds.has(r.sourceContextId) && movedBcIds.has(r.targetContextId),
+  );
+
+  const cleanedElements = movedElements.map((el) => {
+    const next = structuredClone(el);
+    next.swimlaneId = undefined;
+    if (next.boundedContextId && !movedBcIds.has(next.boundedContextId)) {
+      next.boundedContextId = undefined;
+    }
+    return next;
+  });
+
+  const detailBcs = [bc, ...nestedBcs].map((b) => {
+    const next = structuredClone(b);
+    delete next.detailViewId;
+    return next;
+  });
+
+  const { x, y } =
+    cleanedElements.length > 0
+      ? selectionCentroid(cleanedElements, [], detailBcs)
+      : { x: bc.x + bc.width / 2, y: bc.y + bc.height / 2 };
+
+  return {
+    payload: {
+      elements: cleanedElements,
+      relations: structuredClone(movedRelations),
+      swimlanes: [],
+      boundedContexts: detailBcs,
+      contextRelations: structuredClone(movedContextRelations),
+      originX: x,
+      originY: y,
+    },
+    movedElementIds,
+    movedNestedBcIds,
+    movedRelationIds: new Set(movedRelations.map((r) => r.id)),
+    movedContextRelationIds: new Set(movedContextRelations.map((r) => r.id)),
+  };
+}
+
+function bcConnectorEndpoint(bcId: string): ConnectorEndpoint {
+  return { attach: "boundedContext", id: bcId };
+}
+
+function connectorEndpointMoved(
+  ep: ConnectorEndpoint,
+  movedElementIds: Set<string>,
+  movedNestedBcIds: Set<string>,
+): boolean {
+  if (ep.attach === "element") return movedElementIds.has(ep.id);
+  if (ep.attach === "boundedContext") return movedNestedBcIds.has(ep.id);
+  return false;
+}
+
+function rehomeConnectorToBoundedContext(
+  c: BoardConnector,
+  movedElementIds: Set<string>,
+  movedNestedBcIds: Set<string>,
+  anchorBcId: string,
+): BoardConnector | null {
+  const srcMoved = connectorEndpointMoved(c.source, movedElementIds, movedNestedBcIds);
+  const tgtMoved = connectorEndpointMoved(c.target, movedElementIds, movedNestedBcIds);
+  if (srcMoved && tgtMoved) return null;
+  if (!srcMoved && !tgtMoved) return c;
+  const anchor = bcConnectorEndpoint(anchorBcId);
+  if (srcMoved) return { ...structuredClone(c), source: anchor };
+  return { ...structuredClone(c), target: anchor };
+}
+
+function rehomeRelationToBoundedContext(
+  r: StormRelation,
+  movedElementIds: Set<string>,
+  anchorBcId: string,
+): StormRelation | null {
+  const srcIn = movedElementIds.has(r.sourceId);
+  const tgtIn = movedElementIds.has(r.targetId);
+  if (srcIn && tgtIn) return null;
+  if (!srcIn && !tgtIn) return r;
+  if (srcIn) return { ...r, sourceId: anchorBcId };
+  return { ...r, targetId: anchorBcId };
+}
+
+function rehomeContextRelationToBoundedContext(
+  cr: ContextRelation,
+  movedNestedBcIds: Set<string>,
+  anchorBcId: string,
+): ContextRelation | null {
+  const srcMoved = movedNestedBcIds.has(cr.sourceContextId);
+  const tgtMoved = movedNestedBcIds.has(cr.targetContextId);
+  if (srcMoved && tgtMoved) return null;
+  if (!srcMoved && !tgtMoved) return cr;
+  let sourceContextId = cr.sourceContextId;
+  let targetContextId = cr.targetContextId;
+  if (srcMoved) sourceContextId = anchorBcId;
+  if (tgtMoved) targetContextId = anchorBcId;
+  if (sourceContextId === targetContextId) return null;
+  return { ...cr, sourceContextId, targetContextId };
+}
+
+/** Origin overview after moving BC contents into a new detail view. */
+export function applyOverviewAfterBoundedContextDetailCreate(
+  view: CanvasBoardView,
+  bcId: string,
+  extract: BoundedContextDetailExtract,
+): CanvasBoardView {
+  const { movedElementIds, movedNestedBcIds, movedRelationIds, movedContextRelationIds } =
+    extract;
+
+  const relations = view.relations
+    .filter((r) => !movedRelationIds.has(r.id))
+    .map((r) => rehomeRelationToBoundedContext(r, movedElementIds, bcId))
+    .filter((r): r is StormRelation => r !== null);
+
+  const connectors = view.connectors
+    .map((c) =>
+      rehomeConnectorToBoundedContext(c, movedElementIds, movedNestedBcIds, bcId),
+    )
+    .filter((c): c is BoardConnector => c !== null);
+
+  const elements = view.elements
+    .filter((e) => !movedElementIds.has(e.id))
+    .map((e) => {
+      let next = e;
+      if (next.boundedContextId && movedNestedBcIds.has(next.boundedContextId)) {
+        next = { ...next, boundedContextId: undefined };
+      }
+      if (next.aggregateId && movedElementIds.has(next.aggregateId)) {
+        next = { ...next, aggregateId: undefined };
+      }
+      if (next.subdomainId && movedElementIds.has(next.subdomainId)) {
+        next = { ...next, subdomainId: undefined };
+      }
+      if (next.cloudBoundaryId && movedElementIds.has(next.cloudBoundaryId)) {
+        next = { ...next, cloudBoundaryId: undefined };
+      }
+      return next;
+    });
+
+  return {
+    ...view,
+    elements,
+    boundedContexts: view.boundedContexts.filter((b) => !movedNestedBcIds.has(b.id)),
+    relations,
+    contextRelations: view.contextRelations
+      .filter((r) => !movedContextRelationIds.has(r.id))
+      .map((r) => rehomeContextRelationToBoundedContext(r, movedNestedBcIds, bcId))
+      .filter((r): r is ContextRelation => r !== null),
+    connectors,
   };
 }
 
