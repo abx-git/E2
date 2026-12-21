@@ -16,6 +16,7 @@ import { actionsViewEn } from "@/i18n/messages/catalog/en/actionsView";
 import { exportsMdEn } from "@/i18n/messages/catalog/en/exportsMd";
 import { facilitatorPhasesEn } from "@/i18n/messages/catalog/en/facilitatorPhases";
 import { embedEn } from "@/i18n/messages/catalog/en/embed";
+import { layoutRegionEn } from "@/i18n/messages/catalog/en/layoutRegion";
 
 export const catalogEn = {
   ...coreEn,
@@ -36,4 +37,5 @@ export const catalogEn = {
   ...exportsMdEn,
   ...facilitatorPhasesEn,
   ...embedEn,
+  ...layoutRegionEn,
 };

@@ -1458,7 +1458,7 @@ export function CanvasContextMenu({
       <>
         <Header
           title={lane.label}
-          subtitle={layoutRegionTypeDisplayName(t, "swimlane", lane)}
+          subtitle={layoutRegionTypeDisplayName(t, "swimlane", lane, modelingMode)}
         />
         <Item
           icon={lane.locked ? Unlock : Lock}
@@ -1519,7 +1519,7 @@ export function CanvasContextMenu({
       <>
         <Header
           title={bc.label}
-          subtitle={layoutRegionTypeDisplayName(t, "boundedContext", bc)}
+          subtitle={layoutRegionTypeDisplayName(t, "boundedContext", bc, modelingMode)}
         />
         <Item
           icon={LayoutDashboard}

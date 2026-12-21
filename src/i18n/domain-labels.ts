@@ -1,4 +1,5 @@
 import { findCustomCardType } from "@/lib/custom-card-types";
+import { defaultLayoutRegionTypeDisplayName } from "@/lib/layout-region-labels";
 import { DEFAULT_LOCALE, type Locale } from "@/i18n/config";
 import { readStoredLocale } from "@/i18n/resolve-locale";
 import type { TranslateFn } from "@/i18n/translate";
@@ -103,6 +104,7 @@ export function elementCardTypeCaption(
   t: TranslateFn,
   element: Pick<StormElement, "type" | "metadata">,
   customCardTypes: CustomCardType[] = [],
+  modelingMode?: ModelingMode,
 ): string {
   if (element.type === "aggregate") return t("elementCaption.aggregateRoot");
   if (element.type === "subdomain") {
@@ -116,6 +118,7 @@ export function elementCardTypeCaption(
   if (element.type === "swimlane" || element.type === "boundedContext") {
     const custom = element.metadata?.regionTypeDisplayName?.trim();
     if (custom) return custom;
+    if (modelingMode) return defaultLayoutRegionTypeDisplayName(t, element.type, modelingMode);
   }
   return elementTypeLabel(t, element.type);
 }

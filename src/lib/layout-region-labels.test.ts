@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import { createTranslator } from "@/i18n";
-import { layoutRegionTypeDisplayName } from "@/lib/layout-region-labels";
+import {
+  defaultLayoutRegionTypeDisplayName,
+  layoutRegionTypeDisplayName,
+} from "@/lib/layout-region-labels";
 import { patchRegionElementFromSwimlane, swimlaneToElement } from "@/lib/region-elements";
 
 describe("layout-region-labels", () => {
@@ -9,12 +12,31 @@ describe("layout-region-labels", () => {
 
   it("uses custom type display name when set", () => {
     expect(
-      layoutRegionTypeDisplayName(t, "swimlane", { typeDisplayName: "Phase" }),
-    ).toBe("Phase");
+      layoutRegionTypeDisplayName(
+        t,
+        "swimlane",
+        { typeDisplayName: "Sprint" },
+        "eventStorming",
+      ),
+    ).toBe("Sprint");
   });
 
-  it("falls back to locale type label", () => {
-    expect(layoutRegionTypeDisplayName(t, "boundedContext", {})).toBe("Bounded Context");
+  it("defaults to Phase and Context outside DDD", () => {
+    expect(
+      layoutRegionTypeDisplayName(t, "swimlane", {}, "eventStorming"),
+    ).toBe("Phase");
+    expect(
+      layoutRegionTypeDisplayName(t, "boundedContext", {}, "c4"),
+    ).toBe("Context");
+  });
+
+  it("defaults to Swimlane and Bounded Context in DDD", () => {
+    expect(
+      defaultLayoutRegionTypeDisplayName(t, "swimlane", "domainDrivenDesign"),
+    ).toBe("Swimlane");
+    expect(
+      defaultLayoutRegionTypeDisplayName(t, "boundedContext", "domainDrivenDesign"),
+    ).toBe("Bounded Context");
   });
 
   it("persists on swimlane element metadata", () => {

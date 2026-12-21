@@ -16,6 +16,7 @@ import { actionsViewDe } from "@/i18n/messages/catalog/de/actionsView";
 import { exportsMdDe } from "@/i18n/messages/catalog/de/exportsMd";
 import { facilitatorPhasesDe } from "@/i18n/messages/catalog/de/facilitatorPhases";
 import { embedDe } from "@/i18n/messages/catalog/de/embed";
+import { layoutRegionDe } from "@/i18n/messages/catalog/de/layoutRegion";
 
 export const catalogDe = {
   ...coreDe,
@@ -36,4 +37,5 @@ export const catalogDe = {
   ...exportsMdDe,
   ...facilitatorPhasesDe,
   ...embedDe,
+  ...layoutRegionDe,
 };
