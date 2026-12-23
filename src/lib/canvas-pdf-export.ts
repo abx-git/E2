@@ -2,6 +2,8 @@
  * One-page PDF with an embedded JPEG (no extra PDF library).
  */
 
+import { downloadBytes } from "@/lib/file-download";
+
 export function buildJpegPdf(
   jpeg: Uint8Array,
   pageWidthPt: number,
@@ -74,16 +76,7 @@ export function buildJpegPdf(
 export function downloadPdfBytes(filename: string, bytes: Uint8Array): void {
   const copy = new Uint8Array(bytes.byteLength);
   copy.set(bytes);
-  const blob = new Blob([copy], { type: "application/pdf" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  a.rel = "noopener";
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
+  downloadBytes(filename, "application/pdf", copy);
 }
 
 export function dataUrlToUint8Array(dataUrl: string): Uint8Array {

@@ -25,6 +25,7 @@ https://abx-git.github.io/E2/embed/?embed=1&editable=1&parentOrigin=https%3A%2F%
 | `e2/embed-request-save` | parent → child | `{ hostFileId? }` — immediate export before file switch |
 | `e2/embed-save-ack` | parent → child | `{ hostFileId, ok, revision?, error? }` — after persisting to disk (`revision` should match the saved `embed-document`) |
 | `e2/embed-dirty` | child → parent | `{ hostFileId, dirty }` — optional UI hint |
+| `e2/embed-download` | child → parent | `{ filename, mime, dataBase64 }` — save export (SVG/PNG/PDF) when iframe sandbox blocks `<a download>` |
 
 **Origin:** The embed page validates `event.origin` against `parentOrigin` query (comma-separated allowlist). Empty allowlist = legacy permissive mode.
 

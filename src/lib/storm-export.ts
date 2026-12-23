@@ -62,6 +62,7 @@ import { resolveCardPaint } from "@/lib/card-appearance";
 import { resolveNoteColor } from "@/lib/note-colors";
 import { exportBoardAsPrompt } from "@/lib/prompt-export";
 import { downloadCanvasAsPdf } from "@/lib/canvas-pdf-export";
+import { downloadBlob, downloadTextFile as downloadText } from "@/lib/file-download";
 import { resolveRegionPaint } from "@/lib/region-style";
 import { writeClipboardText, writeClipboardXml } from "@/lib/system-clipboard";
 import { localizedElementTypeLabel, localizedElementTypeShortLabel } from "@/i18n/domain-labels";
@@ -137,16 +138,6 @@ function sortedRegions(state: Pick<BoardActiveSlice, "swimlanes" | "boundedConte
     if (bc) result.push({ kind: "boundedContext", region: bc });
   }
   return result;
-}
-
-function downloadText(filename: string, content: string, mime = "text/plain;charset=utf-8"): void {
-  const blob = new Blob([content], { type: mime });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
 }
 
 export function exportHotspotReportMarkdown(): void {
@@ -1560,12 +1551,7 @@ export async function exportBoardPng(): Promise<void> {
     rendered.canvas.toBlob(resolve, "image/png"),
   );
   if (!blob) return;
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `${boardExportBasename(rendered.title)}.png`;
-  a.click();
-  URL.revokeObjectURL(url);
+  downloadBlob(`${boardExportBasename(rendered.title)}.png`, blob);
 }
 
 /** Active view as a one-page PDF (same raster as PNG). */

@@ -7,6 +7,8 @@ export const EMBED_DOCUMENT_MESSAGE = "e2/embed-document";
 export const EMBED_REQUEST_SAVE_MESSAGE = "e2/embed-request-save";
 export const EMBED_SAVE_ACK_MESSAGE = "e2/embed-save-ack";
 export const EMBED_DIRTY_MESSAGE = "e2/embed-dirty";
+/** Child asks the parent frame to save a file (iframe sandbox may block `<a download>`). */
+export const EMBED_DOWNLOAD_MESSAGE = "e2/embed-download";
 
 export type EmbedDocumentReason = "autosave" | "flush";
 
@@ -49,6 +51,13 @@ export type EmbedDirtyMessage = {
   type: typeof EMBED_DIRTY_MESSAGE;
   hostFileId: string;
   dirty: boolean;
+};
+
+export type EmbedDownloadMessage = {
+  type: typeof EMBED_DOWNLOAD_MESSAGE;
+  filename: string;
+  mime: string;
+  dataBase64: string;
 };
 
 export function isEmbedLoadMessage(data: unknown): data is EmbedLoadMessage {
