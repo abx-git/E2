@@ -169,7 +169,7 @@ export function BoardEmbedShell({
       ) : null}
       <div className="flex min-h-0 flex-1 gap-2 p-2 lg:p-3">
         {elementsPanelOpen && !isActionsActive && canPlaceElements ? (
-          <div className="dock-surface flex min-h-0 max-h-full w-48 shrink-0 overflow-hidden rounded-dock sm:w-[11.5rem]">
+          <div className="dock-surface flex h-full min-h-0 w-48 shrink-0 flex-col overflow-hidden rounded-dock sm:w-[11.5rem]">
             <ElementPalette
               onSelectType={() => {}}
               onHide={() => setElementsPanelOpen(false)}
