@@ -13,6 +13,7 @@ import {
 } from "@/lib/embed-messages";
 import { boardJsonFromStoreState, boardPersistKeyFromStoreState } from "@/lib/file-board-reconcile";
 import { isAllowedEmbedHostOrigin } from "@/lib/embed-host-origin";
+import { setEmbedHostFlushHandler } from "@/lib/embed-host-save";
 import { useStormBoardStore } from "@/store/storm-board-store";
 
 const AUTOSAVE_DEBOUNCE_MS = 1500;
@@ -27,6 +28,8 @@ export type EmbedHostBridgeOptions = {
 export type EmbedHostBridge = {
   postReady: () => void;
   handleMessage: (event: MessageEvent) => void;
+  /** Export current store JSON to the host (`reason: flush`). */
+  requestFlush: () => number | null;
   dispose: () => void;
 };
 
@@ -190,6 +193,16 @@ export function createEmbedHostBridge(opts: EmbedHostBridgeOptions): EmbedHostBr
     }
   };
 
+  const requestFlush = (): number | null => {
+    if (autosaveTimer) {
+      clearTimeout(autosaveTimer);
+      autosaveTimer = null;
+    }
+    return exportAndSend("flush");
+  };
+
+  setEmbedHostFlushHandler(requestFlush);
+
   return {
     postReady: () => {
       postToParent({
@@ -197,6 +210,8 @@ export function createEmbedHostBridge(opts: EmbedHostBridgeOptions): EmbedHostBr
         hostProtocol: EMBED_HOST_PROTOCOL_VERSION,
       });
     },
+
+    requestFlush,
 
     handleMessage: (event: MessageEvent) => {
       if (!isAllowedEmbedHostOrigin(event.origin, opts.allowedParentOrigins)) return;
@@ -256,6 +271,7 @@ export function createEmbedHostBridge(opts: EmbedHostBridgeOptions): EmbedHostBr
     },
 
     dispose: () => {
+      setEmbedHostFlushHandler(null);
       stopStoreWatch();
       hostFileId = null;
       pendingHostLoad = null;
