@@ -48,16 +48,19 @@ export function StormBoardHost() {
     };
   }, [allowedParentOrigins, hosted]);
 
+  if (hosted && !boardLoaded) {
+    return (
+      <div
+        className="flex h-dvh min-h-0 w-full items-center justify-center bg-background text-sm text-[var(--muted)]"
+        aria-busy="true"
+      >
+        Warte auf Board von fsidx…
+      </div>
+    );
+  }
+
   return (
-    <div className="relative h-dvh min-h-0 w-full overflow-hidden">
-      {hosted && !boardLoaded ? (
-        <div
-          className="absolute inset-0 z-[3000] flex items-center justify-center bg-background text-sm text-[var(--muted)]"
-          aria-busy="true"
-        >
-          Warte auf Board von fsidx…
-        </div>
-      ) : null}
+    <div className="h-dvh min-h-0 w-full overflow-hidden">
       <StormBoard />
     </div>
   );
