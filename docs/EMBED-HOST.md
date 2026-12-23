@@ -1,6 +1,13 @@
 # E2 embed — host protocol (v1)
 
-When E2 runs inside an iframe (`/embed/?embed=1`) and a **parent** app owns the `.e2.json` on disk (e.g. fsidx), use this protocol instead of E2 working-file autosave.
+When E2 runs inside an iframe and a **parent** app owns the `.e2.json` on disk (e.g. fsidx), use this protocol instead of E2 working-file autosave.
+
+| Route | Use |
+|-------|-----|
+| `/embed/?embed=1` | Lightweight embed shell (e.g. fsidx **preview**, markdown exports) |
+| `/host/` | **Full** E2 editor in an iframe (e.g. fsidx **edit** tab) — same messages, no embed UI limits |
+
+Set `parentOrigin` on both URLs (comma-separated allowlist).
 
 Set allowed parent origins on the embed URL:
 
