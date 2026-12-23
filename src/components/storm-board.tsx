@@ -44,6 +44,7 @@ import {
 import { WorkingFileSync } from "@/components/working-file-sync";
 import { applyAppearanceToElement } from "@/lib/board-appearance";
 import { ScribbleSketchDefs } from "@/components/scribble-sketch-defs";
+import { flushEmbedHostDocument } from "@/lib/embed-host-save";
 import {
   backupBeforeSuspiciousSwitch,
   buildBackupFilename,
@@ -359,6 +360,12 @@ export function StormBoard() {
 
       const mod = e.metaKey || e.ctrlKey;
       if (!mod) return;
+
+      if (e.key === "s" || e.key === "S") {
+        e.preventDefault();
+        void handleSaveWorkingFile();
+        return;
+      }
 
       if (e.key === "d" || e.key === "D") {
         const ids = useStormBoardStore.getState().selectedElementIds;
@@ -719,9 +726,15 @@ export function StormBoard() {
   };
 
   const handleSaveWorkingFile = async () => {
-    if (!isWorkingFileAttached() || isWorkingFilePersistPaused()) {
-      await handleSaveWorkingFileAs();
-      return;
+    if (isWorkingFilePersistPaused() || !isWorkingFileAttached()) {
+      if (flushEmbedHostDocument()) {
+        setStorageOpen(false);
+        return;
+      }
+      if (!isWorkingFileAttached() || isWorkingFilePersistPaused()) {
+        await handleSaveWorkingFileAs();
+        return;
+      }
     }
     setBusy(true);
     try {
