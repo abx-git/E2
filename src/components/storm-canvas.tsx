@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { CanvasBoardChrome } from "@/components/canvas-board-chrome";
 import { BoardConnectors } from "@/components/board-connectors";
+import { BoardConnectorHandles } from "@/components/board-connector-handles";
 import { attachTargetToEndpoint } from "@/lib/board-connector-resolve";
 import {
   isBoardConnectorTarget,
@@ -18,7 +19,13 @@ import { paletteDropTopLeft } from "@/lib/place-element-on-canvas";
 import { deleteCurrentSelection } from "@/lib/board-delete-selection";
 import { isTypingTarget, shouldSuppressBoardDeleteKey } from "@/lib/keyboard-input-guard";
 import { getAllowedTypesForPhase } from "@/lib/facilitator-phases";
-import { elementsInMarquee, type WorldRect } from "@/lib/selection-geometry";
+import { connectorWaypointsInMarquee } from "@/lib/connector-waypoint-selection";
+import {
+  boundedContextsInMarquee,
+  elementsInMarquee,
+  swimlanesInMarquee,
+  type WorldRect,
+} from "@/lib/selection-geometry";
 import { lineLength } from "@/lib/canvas-annotations";
 import { isStackingContainerType, sortElementsByZOrder } from "@/lib/element-z-order";
 import { useIsCoarsePointer } from "@/lib/use-media-query";
@@ -486,8 +493,19 @@ export function StormCanvas() {
     }
 
     const elementIds = elementsInMarquee(store.elements, draft, store.notesCompact);
-    if (elementIds.length > 0) {
-      setCanvasSelection({ elementIds, swimlaneIds: [], boundedContextIds: [] }, start.additive);
+    const swimlaneIds = swimlanesInMarquee(store.swimlanes, draft);
+    const boundedContextIds = boundedContextsInMarquee(store.boundedContexts, draft);
+    const connectorWaypoints = connectorWaypointsInMarquee(store.connectors, draft);
+    if (
+      elementIds.length > 0 ||
+      swimlaneIds.length > 0 ||
+      boundedContextIds.length > 0 ||
+      connectorWaypoints.length > 0
+    ) {
+      setCanvasSelection(
+        { elementIds, swimlaneIds, boundedContextIds, connectorWaypoints },
+        start.additive,
+      );
       return;
     }
 
@@ -770,6 +788,7 @@ export function StormCanvas() {
             onCompleteConnect={handleCompleteConnect}
           />
         ))}
+        <BoardConnectorHandles elements={elements} />
       </div>
 
       <CanvasBoardChrome

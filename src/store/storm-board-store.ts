@@ -97,7 +97,9 @@ import type { ProgressMark } from "@/lib/progress-mark";
 import { normalizeProgressMark } from "@/lib/progress-mark";
 import { patchNoteCompactMetadata } from "@/lib/note-compact";
 import {
+  connectorRigidWithMoveSet,
   inferCanvasSelectionMoveDelta,
+  translateConnectorWaypoints,
   translateConnectorsForMoveSet,
 } from "@/lib/connector-selection-move";
 import {
@@ -210,6 +212,12 @@ import {
   connectorToContextRelation,
   connectorToStormRelation,
 } from "@/lib/board-connector-migrate";
+import {
+  connectorWaypointKey,
+  mergeWaypointSelection,
+  translateConnectorForCanvasMove,
+  type ConnectorWaypointRef,
+} from "@/lib/connector-waypoint-selection";
 
 function withConnectors(connectors: BoardConnector[]) {
   const legacy = connectorsToLegacy(connectors);
@@ -257,6 +265,7 @@ export interface StormBoardState {
   notesCompact: boolean;
   selectedElementIds: string[];
   selectedConnectorId: string | null;
+  selectedConnectorWaypoints: ConnectorWaypointRef[];
   selectedRelationId: string | null;
   selectedContextRelationId: string | null;
   connectorDraftSource: ConnectorEndpoint | null;
@@ -380,9 +389,31 @@ export interface StormBoardState {
       elementIds?: string[];
       swimlaneIds?: string[];
       boundedContextIds?: string[];
+      connectorWaypoints?: ConnectorWaypointRef[];
     },
     additive?: boolean,
   ) => void;
+  /** Ephemeral UI while dragging bend nodes (not undo / not persisted). */
+  connectorWaypointDrag: {
+    anchorConnectorId: string;
+    anchorStart: { x: number; y: number };
+    point: { x: number; y: number };
+    selectedKeys: readonly string[];
+  } | null;
+  setConnectorWaypointDrag: (
+    drag: StormBoardState["connectorWaypointDrag"],
+  ) => void;
+  connectorEndpointDrag: {
+    connectorId: string;
+    endpoint: "source" | "target";
+    lineEnd: { x: number; y: number };
+    valid: boolean;
+  } | null;
+  setConnectorEndpointDrag: (
+    drag: StormBoardState["connectorEndpointDrag"],
+  ) => void;
+  selectConnectorWaypoint: (ref: ConnectorWaypointRef, additive?: boolean) => void;
+  setSelectedConnectorWaypoints: (refs: ConnectorWaypointRef[], additive?: boolean) => void;
   selectRelation: (id: string | null) => void;
   selectContextRelation: (id: string | null) => void;
   selectBoundedContext: (id: string | null, additive?: boolean) => void;
@@ -457,6 +488,11 @@ export interface StormBoardState {
     waypointIndex: number,
   ) => void;
   unpinNotesFromConnector: (noteIds: string[]) => void;
+  translateConnectorWaypointsByKeys: (
+    dx: number,
+    dy: number,
+    keys: readonly string[],
+  ) => void;
   deleteConnector: (id: string) => void;
   selectConnector: (id: string | null) => void;
   reconnectConnector: (
@@ -823,6 +859,7 @@ export const useStormBoardStore = create<StormBoardState>((set, get) => ({
   notesCompact: initialViewDoc.notesCompact ?? false,
   selectedElementIds: [],
   selectedConnectorId: null,
+  selectedConnectorWaypoints: [],
   selectedRelationId: null,
   selectedContextRelationId: null,
   connectorDraftSource: null,
@@ -846,6 +883,8 @@ export const useStormBoardStore = create<StormBoardState>((set, get) => ({
   selectedCanvasLineId: null,
   contextMenu: null,
   clipboard: null,
+  connectorWaypointDrag: null,
+  connectorEndpointDrag: null,
   clipboardDropHighlight: false,
   elementAttributeClipboard: null,
   elementAttributeClipboardSourceId: null,
@@ -1532,6 +1571,12 @@ export const useStormBoardStore = create<StormBoardState>((set, get) => ({
       const elementIds = selection.elementIds ?? [];
       const swimlaneIds = selection.swimlaneIds ?? [];
       const boundedContextIds = selection.boundedContextIds ?? [];
+      const connectorWaypoints = selection.connectorWaypoints ?? [];
+      const hasCanvasItems =
+        elementIds.length > 0 ||
+        swimlaneIds.length > 0 ||
+        boundedContextIds.length > 0 ||
+        connectorWaypoints.length > 0;
       if (additive) {
         return {
           selectedElementIds: Array.from(new Set([...s.selectedElementIds, ...elementIds])),
@@ -1539,7 +1584,18 @@ export const useStormBoardStore = create<StormBoardState>((set, get) => ({
           selectedBoundedContextIds: Array.from(
             new Set([...s.selectedBoundedContextIds, ...boundedContextIds]),
           ),
-          ...CLEAR_CONNECTOR_FOCUS_PATCH,
+          selectedConnectorWaypoints: mergeWaypointSelection(
+            s.selectedConnectorWaypoints,
+            connectorWaypoints,
+            true,
+          ),
+          selectedConnectorId:
+            connectorWaypoints.length > 0
+              ? connectorWaypoints[connectorWaypoints.length - 1]!.connectorId
+              : s.selectedConnectorId,
+          selectedRelationId: null,
+          selectedContextRelationId: null,
+          selectedCanvasLineId: null,
           editingElementId: null,
         };
       }
@@ -1547,10 +1603,47 @@ export const useStormBoardStore = create<StormBoardState>((set, get) => ({
         selectedElementIds: elementIds,
         selectedSwimlaneIds: swimlaneIds,
         selectedBoundedContextIds: boundedContextIds,
-        ...CLEAR_CONNECTOR_FOCUS_PATCH,
+        selectedConnectorWaypoints: connectorWaypoints,
+        selectedConnectorId: hasCanvasItems
+          ? connectorWaypoints.length > 0
+            ? connectorWaypoints[connectorWaypoints.length - 1]!.connectorId
+            : null
+          : null,
+        selectedRelationId: null,
+        selectedContextRelationId: null,
+        selectedCanvasLineId: null,
         editingElementId: null,
       };
     }),
+
+  selectConnectorWaypoint: (ref, additive = false) =>
+    set((s) => {
+      const next = additive
+        ? mergeWaypointSelection(s.selectedConnectorWaypoints, [ref], true)
+        : [ref];
+      return {
+        selectedConnectorId: ref.connectorId,
+        selectedConnectorWaypoints: next,
+        selectedElementIds: [],
+        selectedBoundedContextIds: [],
+        selectedSwimlaneIds: [],
+        selectedRelationId: null,
+        selectedContextRelationId: null,
+        selectedCanvasLineId: null,
+        editingElementId: null,
+      };
+    }),
+
+  setSelectedConnectorWaypoints: (refs: ConnectorWaypointRef[], additive = false) =>
+    set((s) => ({
+      selectedConnectorWaypoints: mergeWaypointSelection(s.selectedConnectorWaypoints, refs, additive),
+      selectedConnectorId:
+        refs.length > 0 ? refs[refs.length - 1]!.connectorId : s.selectedConnectorId,
+    })),
+
+  setConnectorWaypointDrag: (drag) => set({ connectorWaypointDrag: drag }),
+
+  setConnectorEndpointDrag: (drag) => set({ connectorEndpointDrag: drag }),
 
   selectRelation: (id) =>
     set({
@@ -1859,12 +1952,22 @@ export const useStormBoardStore = create<StormBoardState>((set, get) => ({
       );
       let connectors = s.connectors;
       if (delta) {
-        connectors = translateConnectorsForMoveSet(
-          s.connectors,
-          movedIds,
-          delta.dx,
-          delta.dy,
+        const movedElementIds = new Set(elementUpdates.map((u) => u.id));
+        const selectedWaypointKeys = new Set(
+          s.selectedConnectorWaypoints.map((r) => connectorWaypointKey(r)),
         );
+        connectors = s.connectors.map((conn) => {
+          if (connectorRigidWithMoveSet(conn, movedIds)) {
+            return translateConnectorWaypoints(conn, delta.dx, delta.dy);
+          }
+          return translateConnectorForCanvasMove(
+            conn,
+            delta.dx,
+            delta.dy,
+            movedElementIds,
+            selectedWaypointKeys,
+          );
+        });
       }
 
       const movedNoteIds = new Set<string>();
@@ -2202,6 +2305,17 @@ export const useStormBoardStore = create<StormBoardState>((set, get) => ({
       return { elements };
     }),
 
+  translateConnectorWaypointsByKeys: (dx, dy, keys) =>
+    commit(set, get, (s) => {
+      if (Math.abs(dx) < 1e-9 && Math.abs(dy) < 1e-9) return {};
+      const keySet = new Set(keys);
+      const connectors = s.connectors.map((conn) =>
+        translateConnectorForCanvasMove(conn, dx, dy, new Set(), keySet),
+      );
+      if (connectors.every((c, i) => c === s.connectors[i])) return {};
+      return withConnectors(connectors);
+    }),
+
   deleteConnector: (id) =>
     commit(set, get, (s) => ({
       ...withConnectors(s.connectors.filter((c) => c.id !== id)),
@@ -2217,6 +2331,7 @@ export const useStormBoardStore = create<StormBoardState>((set, get) => ({
     const conn = get().connectors.find((c) => c.id === id);
     set({
       selectedConnectorId: id,
+      selectedConnectorWaypoints: [],
       selectedRelationId: conn && connectorToStormRelation(conn) ? id : null,
       selectedContextRelationId: conn && connectorToContextRelation(conn) ? id : null,
       selectedCanvasLineId: conn && connectorToCanvasLine(conn) ? id : null,
