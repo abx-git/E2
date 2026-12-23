@@ -44,7 +44,12 @@ import {
 import { WorkingFileSync } from "@/components/working-file-sync";
 import { applyAppearanceToElement } from "@/lib/board-appearance";
 import { ScribbleSketchDefs } from "@/components/scribble-sketch-defs";
-import { flushEmbedHostDocument } from "@/lib/embed-host-save";
+import {
+  embedHostFileBasename,
+  getEmbedHostUiState,
+  subscribeEmbedHostUi,
+} from "@/lib/embed-host-ui";
+import { flushEmbedHostDocument, isEmbedHostPersistenceActive } from "@/lib/embed-host-save";
 import {
   backupBeforeSuspiciousSwitch,
   buildBackupFilename,
@@ -153,6 +158,7 @@ import {
   isWorkingFileAttached,
   isWorkingFileDirty,
   isWorkingFilePersistPaused,
+  getWorkingFilePersistPauseReason,
   isWorkingFileSupported,
   isWorkingFileUiAvailable,
   markWorkingFileSessionHydrated,
@@ -208,6 +214,8 @@ export function StormBoard() {
     void restoreFileLibraryFromIdb();
   }, []);
 
+  useEffect(() => subscribeEmbedHostUi(() => setEmbedHostUi(getEmbedHostUiState())), []);
+
   const [helpOpen, setHelpOpen] = useState(false);
   const [helpRequest, setHelpRequest] = useState<HelpRequest | null>(null);
   const helpModel = useMemo(
@@ -218,6 +226,7 @@ export function StormBoard() {
   const [pendingRoomCode, setPendingRoomCode] = useState<string | null>(null);
   const [urlJoinConfirm, setUrlJoinConfirm] = useState(false);
   const [persistPaused, setPersistPaused] = useState(false);
+  const [embedHostUi, setEmbedHostUi] = useState(getEmbedHostUiState);
   const [multiTabUnsafe, setMultiTabUnsafe] = useState(false);
   const [leaveOpen, setLeaveOpen] = useState(false);
   const [leaveBusy, setLeaveBusy] = useState(false);
@@ -1498,7 +1507,22 @@ export function StormBoard() {
           {multiTabUnsafe ? (
             <span className="mr-2 text-[var(--accent-2)]">{t("footer.multiTabUnsafe")} </span>
           ) : null}
-          {persistPaused ? (
+          {(embedHostUi.active ||
+            getWorkingFilePersistPauseReason() === "fsidx_host") &&
+          embedHostUi.hostFileId ? (
+            <span>
+              {t("footer.hostFileLine", {
+                name:
+                  embedHostFileBasename(embedHostUi.hostFileId) ??
+                  embedHostUi.hostFileId,
+                status: embedHostUi.syncing
+                  ? t("footer.hostStatusSyncing")
+                  : embedHostUi.dirty
+                    ? t("footer.hostStatusUnsaved")
+                    : t("footer.hostStatusSaved"),
+              })}
+            </span>
+          ) : persistPaused ? (
             <span className="text-[var(--accent-2)]">
               {t("footer.persistPaused", {
                 file: workingFileName ? ` · ${workingFileName}` : "",
@@ -1563,7 +1587,11 @@ export function StormBoard() {
         workingFileSaving={workingFileSaving}
         workingFilePersistPaused={persistPaused}
         hasUnsavedDocument={
-          workingFileDirty || persistPaused || (!isWorkingFileAttached() && boardHasLocalContent())
+          isEmbedHostPersistenceActive() || embedHostUi.active
+            ? embedHostUi.dirty || embedHostUi.syncing
+            : workingFileDirty ||
+              persistPaused ||
+              (!isWorkingFileAttached() && boardHasLocalContent())
         }
         backupIntervalMinutes={backupIntervalMinutes}
         backupHistoryMode={backupHistoryMode}

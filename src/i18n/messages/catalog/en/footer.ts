@@ -11,5 +11,9 @@ export const footerEn = {
     statusUnsaved: " · unsaved",
     statusSaving: " · saving …",
     statusSaved: " · saved",
+    hostFileLine: "fsidx file: {name}{status}",
+    hostStatusUnsaved: " · pending sync",
+    hostStatusSyncing: " · saving to fsidx …",
+    hostStatusSaved: " · saved in fsidx",
   },
 } as const;

@@ -39,6 +39,12 @@ import {
   isFileLibrarySupported,
   type FileLibraryEntry,
 } from "@/lib/file-library";
+import {
+  embedHostFileBasename,
+  getEmbedHostUiState,
+  subscribeEmbedHostUi,
+} from "@/lib/embed-host-ui";
+import { isEmbedHostPersistenceActive } from "@/lib/embed-host-save";
 import { listRecentWorkingFiles } from "@/lib/working-file";
 import { useI18n, useT } from "@/i18n";
 import { useStormBoardStore } from "@/store/storm-board-store";
@@ -459,6 +465,9 @@ export function DataStoragePanel({
   const [exchangeDone, setExchangeDone] = useState(false);
   const [importSource, setImportSource] = useState<ImportSource>("file");
   const [preferredTab, setPreferredTab] = useState<StorageTabId>(() => readStoredTab() ?? "file");
+  const [embedHostUi, setEmbedHostUi] = useState(getEmbedHostUiState);
+
+  useEffect(() => subscribeEmbedHostUi(() => setEmbedHostUi(getEmbedHostUiState())), []);
 
   const exportViewId =
     activeViewId && views.some((v) => v.id === activeViewId)
@@ -590,15 +599,22 @@ export function DataStoragePanel({
   const matchedMethods = methodExports.filter((m) => modeMatches(modelingMode, ...m.modes));
   const otherMethods = methodExports.filter((m) => !modeMatches(modelingMode, ...m.modes));
 
-  const syncStatus = workingFileAttached
-    ? workingFilePersistPaused
-      ? t("storage.statusAutosavePaused")
-      : workingFileDirty
+  const embedHostActive = isEmbedHostPersistenceActive() || embedHostUi.active;
+  const syncStatus = embedHostActive && embedHostUi.hostFileId
+    ? embedHostUi.syncing
+      ? t("storage.statusSaving")
+      : embedHostUi.dirty
         ? t("storage.statusUnsaved")
-        : workingFileSaving
-          ? t("storage.statusSaving")
-          : t("storage.statusSaved")
-    : null;
+        : t("storage.statusSaved")
+    : workingFileAttached
+      ? workingFilePersistPaused
+        ? t("storage.statusAutosavePaused")
+        : workingFileDirty
+          ? t("storage.statusUnsaved")
+          : workingFileSaving
+            ? t("storage.statusSaving")
+            : t("storage.statusSaved")
+      : null;
 
   const libraryReady = libraryPermission === "granted";
   const libraryBoards = libraryEntries.filter((e) => e.kind === "board");
@@ -746,7 +762,15 @@ export function DataStoragePanel({
           {activeTab === "file" && (
             <div className="space-y-5">
               <PanelSection title={t("storage.sectionWorkingFile")}>
-                {workingFileAttached ? (
+                {embedHostActive && embedHostUi.hostFileId ? (
+                  <p className="text-xs text-[var(--muted)]">
+                    <span className="font-medium text-[var(--text)]">
+                      {embedHostFileBasename(embedHostUi.hostFileId) ?? embedHostUi.hostFileId}
+                    </span>
+                    {syncStatus ? ` · ${syncStatus}` : null}
+                    <span className="mt-1 block text-[0.7rem]">{t("storage.fsidxHostHint")}</span>
+                  </p>
+                ) : workingFileAttached ? (
                   <p className="text-xs text-[var(--muted)]">
                     <span className="font-medium text-[var(--text)]">
                       {workingFileLabel ?? t("common.defaultWorkingFile")}
@@ -756,7 +780,7 @@ export function DataStoragePanel({
                 ) : (
                   <p className="text-xs text-[var(--muted)]">{t("storage.noSyncTarget")}</p>
                 )}
-                {workingFilePersistPaused && (
+                {workingFilePersistPaused && !embedHostActive && (
                   <p className="rounded-lg border border-[var(--accent-2)]/40 bg-[rgba(233,196,106,0.12)] px-2.5 py-2 text-xs text-[var(--accent-2)]">
                     {t("storage.autosavePausedHint")}
                   </p>

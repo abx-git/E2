@@ -13,6 +13,7 @@ import {
 } from "@/lib/embed-messages";
 import { boardJsonFromStoreState, boardPersistKeyFromStoreState } from "@/lib/file-board-reconcile";
 import { isAllowedEmbedHostOrigin } from "@/lib/embed-host-origin";
+import { patchEmbedHostUi, resetEmbedHostUi } from "@/lib/embed-host-ui";
 import { setEmbedHostFlushHandler } from "@/lib/embed-host-save";
 import { useStormBoardStore } from "@/store/storm-board-store";
 
@@ -64,6 +65,7 @@ export function createEmbedHostBridge(opts: EmbedHostBridgeOptions): EmbedHostBr
 
   const postDirty = (dirty: boolean) => {
     if (!hostFileId) return;
+    patchEmbedHostUi({ dirty, ...(dirty ? {} : { syncing: false }) });
     postToParent({
       type: EMBED_DIRTY_MESSAGE,
       hostFileId,
@@ -89,6 +91,7 @@ export function createEmbedHostBridge(opts: EmbedHostBridgeOptions): EmbedHostBr
       reason,
     };
     postToParent(msg);
+    patchEmbedHostUi({ dirty: true, syncing: true });
     postDirty(true);
     return revision;
   };
@@ -139,6 +142,12 @@ export function createEmbedHostBridge(opts: EmbedHostBridgeOptions): EmbedHostBr
     startStoreWatch();
     opts.onHostFileLoaded?.(load.hostFileId);
     opts.onHostLoad?.({ hostFileId: load.hostFileId, editable: load.editable });
+    patchEmbedHostUi({
+      active: true,
+      hostFileId: load.hostFileId,
+      dirty: false,
+      syncing: false,
+    });
     postDirty(false);
   };
 
@@ -181,6 +190,7 @@ export function createEmbedHostBridge(opts: EmbedHostBridgeOptions): EmbedHostBr
 
     awaitingAckRevision = null;
     lastSyncedPersistKey = boardPersistKeyFromStoreState();
+    patchEmbedHostUi({ dirty: false, syncing: false });
     postDirty(false);
 
     if (pendingHostLoad && loadBlockedOnFlushRevision !== null) {
@@ -276,6 +286,7 @@ export function createEmbedHostBridge(opts: EmbedHostBridgeOptions): EmbedHostBr
       hostFileId = null;
       pendingHostLoad = null;
       loadBlockedOnFlushRevision = null;
+      resetEmbedHostUi();
     },
   };
 }

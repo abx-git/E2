@@ -76,6 +76,8 @@ export const coreDe = {
     libraryUnsupported: "Ordner-Übersicht braucht Chrome, Edge oder Brave.",
     workingFileTitle: "Arbeitsdatei",
     noSyncTarget: "Kein Sync-Ziel — „Speichern unter…“ verknüpft eine Arbeitsdatei.",
+    fsidxHostHint:
+      "Board-Datei wird von fsidx gespeichert (Autosave). E2-Arbeitsdatei-Autosave ist aus.",
     autosavePausedHint:
       "Autosave pausiert — die verknüpfte Datei wird nicht überschrieben. Nutze „Speichern unter…“.",
     unsavedHint:

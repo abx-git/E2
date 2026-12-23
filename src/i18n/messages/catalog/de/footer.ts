@@ -12,5 +12,9 @@ export const footerDe = {
     statusUnsaved: " · ungespeichert",
     statusSaving: " · speichert …",
     statusSaved: " · gespeichert",
+    hostFileLine: "fsidx-Datei: {name}{status}",
+    hostStatusUnsaved: " · Sync ausstehend",
+    hostStatusSyncing: " · speichert in fsidx …",
+    hostStatusSaved: " · in fsidx gespeichert",
   },
 } as const;

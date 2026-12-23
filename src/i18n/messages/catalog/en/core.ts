@@ -77,6 +77,7 @@ export const coreEn = {
     libraryUnsupported: "The folder overview needs Chrome, Edge, or Brave.",
     workingFileTitle: "Working file",
     noSyncTarget: "No sync target — “Save as…” links a working file.",
+    fsidxHostHint: "Board file is saved by fsidx (autosave). E2 working-file autosave is off.",
     autosavePausedHint:
       "Autosave paused — the linked file will not be overwritten. Use “Save as…”.",
     unsavedHint:
