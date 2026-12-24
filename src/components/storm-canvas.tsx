@@ -28,6 +28,7 @@ import {
 } from "@/lib/selection-geometry";
 import { lineLength } from "@/lib/canvas-annotations";
 import { isStackingContainerType, sortElementsByZOrder } from "@/lib/element-z-order";
+import { useCardZOrderKeyboardShortcuts } from "@/hooks/use-card-z-order-keyboard";
 import { useIsCoarsePointer } from "@/lib/use-media-query";
 import { useT } from "@/i18n";
 import { scribbleStrokeFilter } from "@/lib/diagram-style";
@@ -102,6 +103,7 @@ export function StormCanvas() {
     pointerId: number;
   } | null>(null);
   const isCoarsePointer = useIsCoarsePointer();
+  useCardZOrderKeyboardShortcuts();
 
   const appearance = useStormBoardStore((s) => s.appearance);
   const sketchFilter = scribbleStrokeFilter(appearance);
