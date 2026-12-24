@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 
+import { cardArrowShortcutAction } from "@/lib/card-arrow-keyboard";
 import {
   elementSupportsCardDisplaySize,
   resolveCardDisplaySize,
@@ -9,9 +10,8 @@ import { isTypingTarget } from "@/lib/keyboard-input-guard";
 import { useStormBoardStore } from "@/store/storm-board-store";
 
 /**
- * Pfeiltasten auf ausgewählten Karten:
- * ↑/↓ — Z-Ebene (wie Kontextmenü „Eine Ebene nach vorn/hinten“)
- * ←/→ — Darstellungsgröße kleiner / größer (nur Überschrift ↔ kompakt ↔ voll)
+ * Shift + Pfeiltasten auf ausgewählten Karten (plain arrows scroll the page):
+ * Shift+↑/↓ — Z-Ebene; Shift+←/→ — Darstellungsgröße.
  */
 export function useCardZOrderKeyboardShortcuts(enabled = true): void {
   const bringElementsForward = useStormBoardStore((s) => s.bringElementsForward);
@@ -22,20 +22,19 @@ export function useCardZOrderKeyboardShortcuts(enabled = true): void {
     if (!enabled) return;
 
     const onKeyDown = (e: KeyboardEvent) => {
-      const vertical = e.key === "ArrowUp" || e.key === "ArrowDown";
-      const horizontal = e.key === "ArrowLeft" || e.key === "ArrowRight";
-      if (!vertical && !horizontal) return;
-      if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
-      if (isTypingTarget(e.target)) return;
+      const action = cardArrowShortcutAction(e);
+      if (!action) return;
+      if (isTypingTarget(e.target) || isTypingTarget(document.activeElement)) return;
 
       const s = useStormBoardStore.getState();
       if (s.interactionMode !== "edit") return;
       if (s.relationMode) return;
       if (s.selectedElementIds.length === 0) return;
 
-      if (vertical) {
+      if (action === "z-forward" || action === "z-back") {
         e.preventDefault();
-        if (e.key === "ArrowUp") bringElementsForward(s.selectedElementIds);
+        e.stopPropagation();
+        if (action === "z-forward") bringElementsForward(s.selectedElementIds);
         else sendElementsBackward(s.selectedElementIds);
         return;
       }
@@ -47,14 +46,15 @@ export function useCardZOrderKeyboardShortcuts(enabled = true): void {
       if (targets.length === 0) return;
 
       e.preventDefault();
-      const direction = e.key === "ArrowRight" ? 1 : -1;
+      e.stopPropagation();
+      const direction = action === "size-larger" ? 1 : -1;
       for (const el of targets) {
         const next = stepCardDisplaySize(resolveCardDisplaySize(el), direction);
         setCardDisplaySize(el.id, next);
       }
     };
 
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
   }, [enabled, bringElementsForward, sendElementsBackward, setCardDisplaySize]);
 }
