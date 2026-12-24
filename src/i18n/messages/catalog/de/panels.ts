@@ -89,6 +89,7 @@ export const panelsDe = {
     hotspotToTodo: "Als To-do übernehmen",
     hotspotToTodoNamed: "Hotspot „{label}“ als To-do übernehmen",
     moreLines: "+{n} weitere",
+    cardZoomOpen: "Karte vergrößert anzeigen (voller Inhalt)",
     editTitle: "Titel bearbeiten",
     rotate: "Drehen",
     rotateShiftSnap: "Drehen (Shift: 15°-Raster)",

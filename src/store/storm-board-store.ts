@@ -95,6 +95,7 @@ import {
 import { findCustomCardType, mergeCustomCardTypesMissing } from "@/lib/custom-card-types";
 import type { ProgressMark } from "@/lib/progress-mark";
 import { normalizeProgressMark } from "@/lib/progress-mark";
+import { type CardDisplaySize, patchCardDisplaySizeMetadata } from "@/lib/card-display-size";
 import { patchNoteCompactMetadata } from "@/lib/note-compact";
 import {
   connectorRigidWithMoveSet,
@@ -363,6 +364,8 @@ export interface StormBoardState {
   setNoteCompactOverride: (elementId: string, noteCompact: boolean | undefined) => void;
   setNotesCompactOverride: (elementIds: string[], noteCompact: boolean | undefined) => void;
   setAllNotesCompactOverride: (noteCompact: boolean | undefined) => void;
+  setCardDisplaySize: (elementId: string, size: CardDisplaySize | undefined) => void;
+  setCardDisplaySizeSelection: (elementIds: string[], size: CardDisplaySize | undefined) => void;
   clearHiddenElementTypes: () => void;
   setClipboardDropHighlight: (active: boolean) => void;
   /** Cut selection into the board clipboard (removes from canvas). */
@@ -1210,6 +1213,25 @@ export const useStormBoardStore = create<StormBoardState>((set, get) => ({
           : { ...el, metadata: patchNoteCompactMetadata(el.metadata, noteCompact) },
       ),
     })),
+  setCardDisplaySize: (elementId, size) =>
+    commit(set, get, (s) => ({
+      elements: s.elements.map((el) =>
+        el.id !== elementId
+          ? el
+          : { ...el, metadata: patchCardDisplaySizeMetadata(el.metadata, size) },
+      ),
+    })),
+  setCardDisplaySizeSelection: (elementIds, size) =>
+    commit(set, get, (s) => {
+      const ids = new Set(elementIds);
+      return {
+        elements: s.elements.map((el) =>
+          !ids.has(el.id)
+            ? el
+            : { ...el, metadata: patchCardDisplaySizeMetadata(el.metadata, size) },
+        ),
+      };
+    }),
   clearHiddenElementTypes: () =>
     commit(set, get, () => ({
       hiddenElementTypes: [],

@@ -178,6 +178,8 @@ export interface ElementMetadata {
   };
   /** When set, overrides the view's notesCompact default for this note only. */
   noteCompact?: boolean;
+  /** On-canvas text density: compact typography or title-only (default: full). */
+  cardDisplaySize?: "full" | "compact" | "titleOnly";
   /** Freeform `customCard`: id of a view-scoped CustomCardType. */
   customTypeId?: string;
   /**

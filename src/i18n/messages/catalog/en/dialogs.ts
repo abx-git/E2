@@ -126,6 +126,9 @@ export const dialogsEn = {
     newFileCreateWithFile: "Create and choose save location…",
     newFileEmptyWithoutFile: "Empty board without file",
     newFileEmptyOnly: "Create empty board",
+    cardZoom: {
+      title: "Card — full view",
+    },
     elementAttributePaste: {
       intro: "Apply copied content to the target card?",
       typeChange: "Card type: {from} → {to}",

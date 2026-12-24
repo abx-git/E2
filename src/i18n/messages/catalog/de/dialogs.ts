@@ -130,6 +130,9 @@ export const dialogsDe = {
     newFileCreateWithFile: "Anlegen und Speicherort wählen…",
     newFileEmptyWithoutFile: "Leeres Board ohne Datei",
     newFileEmptyOnly: "Leeres Board anlegen",
+    cardZoom: {
+      title: "Karte — volle Darstellung",
+    },
     elementAttributePaste: {
       intro: "Inhalte auf die Zielkarte übertragen?",
       typeChange: "Kartentyp: {from} → {to}",

@@ -9,6 +9,7 @@ import {
   Info,
   LayoutDashboard,
   Link2,
+  Maximize2,
   RotateCcw,
   RotateCw,
 } from "lucide-react";
@@ -20,6 +21,7 @@ import { isPointerOverClipboardDrop } from "@/lib/board-clipboard";
 import { activateBoardLink, linkDestinationPreview, linkHasTarget } from "@/lib/board-link";
 import { imageFitStyle, imageHasSource } from "@/lib/board-image";
 import { useBoardImageSrc } from "@/lib/use-board-image-src";
+import { CardDetailZoomDialog } from "@/components/card-detail-zoom-dialog";
 import { ImagePreviewDialog } from "@/components/image-preview-dialog";
 import { resolveBuildingBlockViewNavigation } from "@/lib/building-block-view";
 import { resolveElementLinkedView } from "@/lib/view-navigation";
@@ -32,8 +34,6 @@ import {
   cardAttributeLines,
   cardMethodLines,
   cardShowsDescription,
-  cardShowsDetails,
-  cardShowsTypeCaption,
 } from "@/lib/card-preview";
 import {
   cardWebLinkHref,
@@ -66,6 +66,13 @@ import {
 import type { ConnectorEndpoint } from "@/types/board-connector";
 import { HighlightedText } from "@/components/highlighted-text";
 import { elementCardTypeCaption, elementTypeLabel, useT } from "@/i18n";
+import {
+  cardDisplaySizeEffective,
+  cardShowsDescriptionForDisplay,
+  cardShowsOnCardDetailsForDisplay,
+  cardShowsTypeCaptionForDisplay,
+  elementSupportsCardDisplaySize,
+} from "@/lib/card-display-size";
 import { resolveCardPaint } from "@/lib/card-appearance";
 import { resolveNoteColor } from "@/lib/note-colors";
 import { isDraftNote, isLegacyDefaultNote } from "@/lib/note-variant";
@@ -171,12 +178,12 @@ export function StormElementCard({
     : isBoundedContextRegion
       ? resolveRegionPaint("boundedContext", elementToBoundedContext(element)!)
       : null;
-  const showTypeCaption = cardShowsTypeCaption(element);
   const noteLike = isNoteLike(element.type);
   const linkReady = isLink && linkHasTarget(element);
   const imageReady = isImage && imageHasSource(element);
   const { src: imageSrc, loading: imageLoading } = useBoardImageSrc(element);
   const [imagePreviewOpen, setImagePreviewOpen] = useState(false);
+  const [cardZoomOpen, setCardZoomOpen] = useState(false);
   const linkKind = element.metadata?.linkKind ?? "external";
   const noteColors = isNote ? resolveNoteColor(element.metadata?.noteColor) : null;
   const cardPaint = resolveCardPaint(element, style, noteColors);
@@ -279,13 +286,31 @@ export function StormElementCard({
         elementTypeLabel(t, element.type)
       : elementTypeLabel(t, element.type);
   const searchEmphasize = Boolean(searchHit?.emphasizeCard);
-  const showDetails = cardShowsDetails(element);
-  const attrLines = element.metadata?.showAttributesOnCard
-    ? cardAttributeLines(element, { viewNameById })
-    : [];
-  const methodLines = element.metadata?.showMethodsOnCard ? cardMethodLines(element) : [];
-  const webLinks = element.metadata?.showWebLinksOnCard ? elementWebLinks(element) : [];
-  const showDescription = cardShowsDescription(element);
+  const [noteHoverExpanded, setNoteHoverExpanded] = useState(false);
+  const noteCompactLayout = resolveNoteCompactLayout(element, notesCompact);
+  const noteCompactCollapsed =
+    noteCompactLayout && !selected && !editing && !noteHoverExpanded;
+  const displaySize = cardDisplaySizeEffective(element, { noteCompactCollapsed });
+  const showTypeCaption = cardShowsTypeCaptionForDisplay(element, displaySize);
+  const showDetails = cardShowsOnCardDetailsForDisplay(element, displaySize);
+  const attrLines =
+    displaySize !== "titleOnly" && element.metadata?.showAttributesOnCard
+      ? cardAttributeLines(element, { viewNameById })
+      : [];
+  const methodLines =
+    displaySize !== "titleOnly" && element.metadata?.showMethodsOnCard
+      ? cardMethodLines(element)
+      : [];
+  const webLinks =
+    displaySize !== "titleOnly" && element.metadata?.showWebLinksOnCard
+      ? elementWebLinks(element)
+      : [];
+  const showDescription = cardShowsDescriptionForDisplay(element, displaySize);
+  const cardZoomAvailable =
+    displaySize !== "full" &&
+    elementSupportsCardDisplaySize(element.type) &&
+    !noteCompactCollapsed &&
+    !isLayoutRegion;
   const isCoarsePointer = useIsCoarsePointer();
   // Fine pointers: the relation handle shows on hover, and on keyboard focus
   // (`:focus-visible` only — a mouse click must not pin it open). Touch has no
@@ -296,10 +321,6 @@ export function StormElementCard({
     ? ACTION_TYPE_COLORS[hotspotLinkedMeasure.item.actionType]
     : null;
 
-  const [noteHoverExpanded, setNoteHoverExpanded] = useState(false);
-  const noteCompactLayout = resolveNoteCompactLayout(element, notesCompact);
-  const noteCompactCollapsed =
-    noteCompactLayout && !selected && !editing && !noteHoverExpanded;
   const layoutW = noteCompactCollapsed ? NOTE_COMPACT_SIZE_PX : w;
   const layoutH = noteCompactCollapsed ? NOTE_COMPACT_SIZE_PX : h;
 
@@ -479,22 +500,34 @@ export function StormElementCard({
   };
 
   const typeCaptionClass = [
-    "w-full shrink-0 text-[0.62rem] font-medium leading-tight tracking-wide",
+    "w-full shrink-0 font-medium leading-tight tracking-wide",
+    displaySize === "compact" ? "text-[0.55rem]" : "text-[0.62rem]",
     regionTextInk ? "opacity-90" : "opacity-70",
     showDetails || noteLike || isBoundary || isLink ? "text-left" : "text-center",
   ].join(" ");
 
   const labelClass = [
-    "text-xs font-semibold leading-tight",
+    "font-semibold leading-tight",
+    displaySize === "titleOnly"
+      ? "line-clamp-2 w-full text-[0.68rem] text-left"
+      : displaySize === "compact"
+        ? "text-[0.65rem]"
+        : "text-xs",
     noteLike && !showDetails
       ? "line-clamp-6 w-full whitespace-pre-wrap text-left"
       : showDetails || isBoundary
         ? "line-clamp-2 w-full text-left"
-        : "line-clamp-3 text-center",
+        : displaySize === "titleOnly"
+          ? ""
+          : "line-clamp-3 text-center",
   ].join(" ");
 
+  const detailTextClass =
+    displaySize === "compact" ? "text-[0.55rem] leading-snug" : "text-[0.62rem] leading-snug";
+
   const editorClass = [
-    "w-full resize-none bg-transparent text-xs font-semibold leading-tight outline-none ring-0",
+    "w-full resize-none bg-transparent font-semibold leading-tight outline-none ring-0",
+    displaySize === "compact" ? "text-[0.65rem]" : "text-xs",
     noteLike ? "h-full whitespace-pre-wrap text-left" : showDetails || isBoundary ? "text-left" : "text-center",
   ].join(" ");
 
@@ -748,6 +781,8 @@ export function StormElementCard({
         className={[
           "relative flex h-full w-full border px-2 py-1 shadow-[0_1px_0_rgba(0,0,0,0.04)] transition-[box-shadow,border-color]",
           noteCompactCollapsed ? "items-center justify-center px-0 py-0" : "",
+          displaySize === "compact" && !noteCompactCollapsed ? "px-1.5 py-0.5" : "",
+          displaySize === "titleOnly" && !noteCompactCollapsed ? "px-1.5 py-1" : "",
           isLink && !editing
             ? "flex-row items-center gap-2 overflow-hidden"
             : isImage && !editing
@@ -1049,7 +1084,7 @@ export function StormElementCard({
           </div>
         )}
         {!editing && attrLines.length > 0 && (
-          <ul className="w-full min-w-0 list-none space-y-0.5 text-left text-[0.62rem] leading-snug opacity-85">
+          <ul className={["w-full min-w-0 list-none space-y-0.5 text-left opacity-85", detailTextClass].join(" ")}>
             {attrLines.slice(0, 8).map((line, i) => (
               <li key={`${i}-${line}`} className="whitespace-pre-wrap break-words">
                 {searchActive && searchHit?.inAttributes ? (
@@ -1065,7 +1100,12 @@ export function StormElementCard({
           </ul>
         )}
         {!editing && methodLines.length > 0 && (
-          <ul className="w-full min-w-0 list-none space-y-0.5 border-t border-current/15 pt-0.5 text-left text-[0.62rem] leading-snug opacity-85">
+          <ul
+            className={[
+              "w-full min-w-0 list-none space-y-0.5 border-t border-current/15 pt-0.5 text-left opacity-85",
+              detailTextClass,
+            ].join(" ")}
+          >
             {methodLines.slice(0, 8).map((line, i) => (
               <li key={`${i}-${line}`} className="whitespace-pre-wrap break-words font-medium">
                 {searchActive && searchHit?.inMethods ? (
@@ -1081,7 +1121,12 @@ export function StormElementCard({
           </ul>
         )}
         {!editing && webLinks.length > 0 && (
-          <ul className="w-full min-w-0 list-none space-y-0.5 border-t border-current/15 pt-0.5 text-left text-[0.62rem] leading-snug">
+          <ul
+            className={[
+              "w-full min-w-0 list-none space-y-0.5 border-t border-current/15 pt-0.5 text-left",
+              detailTextClass,
+            ].join(" ")}
+          >
             {webLinks.slice(0, 8).map((link, i) => {
               const href = cardWebLinkHref(link);
               const label = cardWebLinkLabel(link);
@@ -1151,6 +1196,28 @@ export function StormElementCard({
             }}
           >
             <LayoutDashboard className="h-3 w-3" aria-hidden />
+          </button>
+        ) : null}
+        {cardZoomAvailable && !editing ? (
+          <button
+            type="button"
+            title={t("panels.cardZoomOpen")}
+            aria-label={t("panels.cardZoomOpen")}
+            className={[
+              "absolute z-10 flex h-5 w-5 items-center justify-center rounded-full border border-current/25 bg-white/85 text-current shadow-sm transition-opacity",
+              element.metadata?.isRecurring ? "bottom-1 left-7" : "bottom-1 left-1.5",
+              selected
+                ? "opacity-100"
+                : "pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100",
+            ].join(" ")}
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+              e.preventDefault();
+              setCardZoomOpen(true);
+            }}
+          >
+            <Maximize2 className="h-3 w-3" aria-hidden />
           </button>
         ) : null}
         {showArchDrilldown && (
@@ -1277,6 +1344,11 @@ export function StormElementCard({
         title={element.label}
         src={imageSrc}
         onClose={() => setImagePreviewOpen(false)}
+      />
+      <CardDetailZoomDialog
+        open={cardZoomOpen}
+        element={element}
+        onClose={() => setCardZoomOpen(false)}
       />
     </div>
   );

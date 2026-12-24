@@ -305,6 +305,11 @@
           "type": "boolean",
           "description": "Notiz kompakt (Info-Symbol); überschreibt den Sicht-Standard notesCompact."
         },
+        "cardDisplaySize": {
+          "type": "string",
+          "enum": ["full", "compact", "titleOnly"],
+          "description": "Darstellungsdichte auf der Karte: kompakt oder nur Überschrift."
+        },
         "noteConnectorPin": {
           "type": "object",
           "additionalProperties": false,
