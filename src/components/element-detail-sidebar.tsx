@@ -38,6 +38,11 @@ import { isTypingTarget } from "@/lib/keyboard-input-guard";
 import { normalizeRotationDegrees } from "@/lib/element-rotation";
 import { NOTE_COLOR_IDS, NOTE_COLORS, resolveNoteColor } from "@/lib/note-colors";
 import { patchNoteVariantMetadata, type NoteVariant } from "@/lib/note-variant";
+import {
+  elementSupportsCardDisplaySize,
+  resolveCardDisplaySize,
+  type CardDisplaySize,
+} from "@/lib/card-display-size";
 import { resolveNoteCompactLayout } from "@/lib/note-compact";
 import { connectorToCanvasLine } from "@/lib/board-connector-migrate";
 import { resolveBoardConnectorStrokeStyle } from "@/lib/board-connector-style";
@@ -254,6 +259,7 @@ export function ElementDetailSidebar({
   const activeViewId = useStormBoardStore((s) => s.activeViewId);
   const notesCompact = useStormBoardStore((s) => s.notesCompact);
   const setNoteCompactOverride = useStormBoardStore((s) => s.setNoteCompactOverride);
+  const setCardDisplaySize = useStormBoardStore((s) => s.setCardDisplaySize);
   const modelingMode = useStormBoardStore((s) => s.modelingMode);
   const paletteTypes = useMemo(
     () =>
@@ -749,6 +755,52 @@ export function ElementDetailSidebar({
             </label>
           ))}
         </div>
+        {elementSupportsCardDisplaySize(selectedElement.type) ? (
+          <div className="mt-3">
+            <p className="mb-1.5 text-[0.65rem] font-medium text-[var(--muted)]">
+              {t("detailSidebar.onCard.cardDisplaySize")}
+            </p>
+            <div className="flex flex-col gap-1">
+              {(
+                [
+                  {
+                    key: "full",
+                    label: t("detailSidebar.onCard.cardDisplayFull"),
+                    value: undefined,
+                  },
+                  {
+                    key: "compact",
+                    label: t("detailSidebar.onCard.cardDisplayCompact"),
+                    value: "compact" as const,
+                  },
+                  {
+                    key: "titleOnly",
+                    label: t("detailSidebar.onCard.cardDisplayTitleOnly"),
+                    value: "titleOnly" as const,
+                  },
+                ] as Array<{
+                  key: string;
+                  label: string;
+                  value: CardDisplaySize | undefined;
+                }>
+              ).map((opt) => (
+                <label
+                  key={opt.key}
+                  className="flex cursor-pointer items-center gap-2 rounded-md px-1 py-1 text-xs hover:bg-[var(--control-hover)]"
+                >
+                  <input
+                    type="radio"
+                    name="card-display-size"
+                    className="accent-[var(--accent)]"
+                    checked={resolveCardDisplaySize(selectedElement) === (opt.value ?? "full")}
+                    onChange={() => setCardDisplaySize(selectedElement.id, opt.value)}
+                  />
+                  {opt.label}
+                </label>
+              ))}
+            </div>
+          </div>
+        ) : null}
         {selectedElement.type === "note" && (
           <div className="mt-2">
             <p className="mb-1.5 text-[0.65rem] font-medium text-[var(--muted)]">

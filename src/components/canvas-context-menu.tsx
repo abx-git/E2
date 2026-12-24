@@ -67,6 +67,11 @@ import {
 } from "@/types/actions-view";
 import { isOnCardFieldEnabled, onCardDisplayFieldsForType } from "@/lib/card-preview";
 import { NOTE_COLOR_IDS, NOTE_COLORS } from "@/lib/note-colors";
+import {
+  type CardDisplaySize,
+  elementSupportsCardDisplaySize,
+  resolveCardDisplaySize,
+} from "@/lib/card-display-size";
 import { resolveNoteCompactLayout } from "@/lib/note-compact";
 import { readNoteConnectorPin } from "@/lib/note-connector-pin";
 import {
@@ -234,6 +239,8 @@ export function CanvasContextMenu({
   const notesCompact = useStormBoardStore((s) => s.notesCompact);
   const setNoteCompactOverride = useStormBoardStore((s) => s.setNoteCompactOverride);
   const setNotesCompactOverride = useStormBoardStore((s) => s.setNotesCompactOverride);
+  const setCardDisplaySize = useStormBoardStore((s) => s.setCardDisplaySize);
+  const setCardDisplaySizeSelection = useStormBoardStore((s) => s.setCardDisplaySizeSelection);
   const pinNotesToConnectorWaypoint = useStormBoardStore((s) => s.pinNotesToConnectorWaypoint);
   const unpinNotesFromConnector = useStormBoardStore((s) => s.unpinNotesFromConnector);
   const isMobile = useIsMobileLayout();
@@ -300,6 +307,57 @@ export function CanvasContextMenu({
     const name = window.prompt(t("contextMenu.linkedViewNamePrompt"), defaultName);
     if (name === null) return;
     relocateSelectionToLinkedView(name);
+  };
+
+  const renderCardDisplaySizeSubmenuForIds = (cardIds: string[]) => {
+    const eligible = cardIds.filter((id) => {
+      const el = elements.find((e) => e.id === id);
+      return el && elementSupportsCardDisplaySize(el.type);
+    });
+    if (eligible.length === 0) return null;
+    const single = eligible.length === 1 ? elements.find((e) => e.id === eligible[0]) : undefined;
+    const applySize = (size: CardDisplaySize | undefined) => {
+      if (single) setCardDisplaySize(single.id, size);
+      else setCardDisplaySizeSelection(eligible, size);
+    };
+    return (
+      <Submenu label={t("contextMenu.cardDisplaySize")}>
+        {single ? (
+          <>
+            <Item
+              label={t("contextMenu.cardDisplayFull")}
+              active={resolveCardDisplaySize(single) === "full"}
+              onClick={() => run(() => applySize(undefined))}
+            />
+            <Item
+              label={t("contextMenu.cardDisplayCompact")}
+              active={resolveCardDisplaySize(single) === "compact"}
+              onClick={() => run(() => applySize("compact"))}
+            />
+            <Item
+              label={t("contextMenu.cardDisplayTitleOnly")}
+              active={resolveCardDisplaySize(single) === "titleOnly"}
+              onClick={() => run(() => applySize("titleOnly"))}
+            />
+          </>
+        ) : (
+          <>
+            <Item
+              label={t("contextMenu.cardDisplaySelectedFull")}
+              onClick={() => run(() => applySize(undefined))}
+            />
+            <Item
+              label={t("contextMenu.cardDisplaySelectedCompact")}
+              onClick={() => run(() => applySize("compact"))}
+            />
+            <Item
+              label={t("contextMenu.cardDisplaySelectedTitleOnly")}
+              onClick={() => run(() => applySize("titleOnly"))}
+            />
+          </>
+        )}
+      </Submenu>
+    );
   };
 
   const renderNoteDisplaySubmenuForIds = (noteIds: string[]) => {
@@ -669,6 +727,9 @@ export function CanvasContextMenu({
             )
           }
         />
+        {elementSupportsCardDisplaySize(el.type)
+          ? renderCardDisplaySizeSubmenuForIds([el.id])
+          : null}
         <Submenu label={t("contextMenu.showOnCard")}>
           {onCardDisplayFieldsForType(el.type).map(({ key, label }) => (
             <Item
@@ -863,6 +924,7 @@ export function CanvasContextMenu({
         {renderNoteDisplaySubmenuForIds(
           target.ids.filter((id) => elements.find((e) => e.id === id)?.type === "note"),
         )}
+        {renderCardDisplaySizeSubmenuForIds(target.ids)}
         <Section label={t("contextMenu.align")} />
         <div className="grid grid-cols-3 gap-1 px-2 pb-1">
           {alignRow.map(({ mode, label, icon: Icon }) => (

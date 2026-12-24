@@ -88,6 +88,7 @@ export const panelsEn = {
     hotspotToTodo: "Add as to-do",
     hotspotToTodoNamed: "Add hotspot “{label}” as to-do",
     moreLines: "+{n} more",
+    cardZoomOpen: "Show enlarged card (full content)",
     editTitle: "Edit title",
     rotate: "Rotate",
     rotateShiftSnap: "Rotate (Shift: 15° snap)",

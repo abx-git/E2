@@ -1155,13 +1155,18 @@ function cardPreviewLines(el: StormElement): {
   methods: string[];
   links: string[];
 } {
+  const titleOnly = el.metadata?.cardDisplaySize === "titleOnly";
   return {
-    description: cardShowsDescription(el)
-      ? markdownToPlainText(el.description ?? "") || undefined
-      : undefined,
-    attrs: el.metadata?.showAttributesOnCard ? cardAttributeLines(el).slice(0, 8) : [],
-    methods: el.metadata?.showMethodsOnCard ? cardMethodLines(el).slice(0, 8) : [],
-    links: el.metadata?.showWebLinksOnCard ? cardWebLinkLines(el).slice(0, 8) : [],
+    description:
+      !titleOnly && cardShowsDescription(el)
+        ? markdownToPlainText(el.description ?? "") || undefined
+        : undefined,
+    attrs:
+      !titleOnly && el.metadata?.showAttributesOnCard ? cardAttributeLines(el).slice(0, 8) : [],
+    methods:
+      !titleOnly && el.metadata?.showMethodsOnCard ? cardMethodLines(el).slice(0, 8) : [],
+    links:
+      !titleOnly && el.metadata?.showWebLinksOnCard ? cardWebLinkLines(el).slice(0, 8) : [],
   };
 }
 
@@ -1262,8 +1267,9 @@ export function buildBoardSvgString(state: BoardExportSlice): string {
     }
 
     const textW = Math.max(20, r.w - CARD_PAD_X * 2);
+    const titleOnlyExport = el.metadata?.cardDisplaySize === "titleOnly";
     const caption = elementTypeBadgeLabel(el, state.customCardTypes);
-    const captionLines = [caption];
+    const captionLines = titleOnlyExport ? [] : [caption];
     const labelLines = wrapLabelLines(el.label, textW, (s) =>
       measureAt(LABEL_FONT_PX, LABEL_FONT_WEIGHT, s),
     );
@@ -1472,12 +1478,13 @@ function renderActiveViewRaster(): {
     const descLines = preview.description
       ? wrapLabelLines(preview.description, textW, (s) => ctx.measureText(s).width).slice(0, 3)
       : [];
+    const titleOnlyExport = el.metadata?.cardDisplaySize === "titleOnly";
     const caption = elementTypeBadgeLabel(el, state.customCardTypes);
     const lineH = LABEL_FONT_PX * 1.25;
     const metaH = META_FONT_PX * 1.25;
     const captionH = META_FONT_PX * 1.2;
     const blockH =
-      captionH +
+      (titleOnlyExport ? 0 : captionH) +
       labelLines.length * lineH +
       descLines.length * metaH +
       preview.attrs.length * metaH +
@@ -1495,11 +1502,13 @@ function renderActiveViewRaster(): {
     ctx.textAlign = centered ? "center" : "left";
     const tx = centered ? x + r.w / 2 : x + CARD_PAD_X;
 
-    ctx.font = cssFont(500, META_FONT_PX);
-    ctx.globalAlpha = 0.7;
-    ctx.fillText(caption, tx, cursorY, textW);
-    ctx.globalAlpha = 1;
-    cursorY += captionH + 2;
+    if (!titleOnlyExport) {
+      ctx.font = cssFont(500, META_FONT_PX);
+      ctx.globalAlpha = 0.7;
+      ctx.fillText(caption, tx, cursorY, textW);
+      ctx.globalAlpha = 1;
+      cursorY += captionH + 2;
+    }
 
     ctx.font = cssFont(LABEL_FONT_WEIGHT, LABEL_FONT_PX);
     for (const line of labelLines) {
