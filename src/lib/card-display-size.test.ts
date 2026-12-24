@@ -5,6 +5,7 @@ import {
   elementSupportsCardDisplaySize,
   patchCardDisplaySizeMetadata,
   resolveCardDisplaySize,
+  stepCardDisplaySize,
 } from "@/lib/card-display-size";
 import type { StormElement } from "@/types/storm-element";
 
@@ -33,6 +34,12 @@ describe("card-display-size", () => {
   it("titleOnly hides on-card detail blocks", () => {
     expect(cardShowsOnCardDetailsForDisplay(base, "titleOnly")).toBe(false);
     expect(cardShowsOnCardDetailsForDisplay(base, "compact")).toBe(true);
+  });
+
+  it("steps display size", () => {
+    expect(stepCardDisplaySize("full", -1)).toBe("compact");
+    expect(stepCardDisplaySize("compact", 1)).toBeUndefined();
+    expect(stepCardDisplaySize("titleOnly", -1)).toBe("titleOnly");
   });
 
   it("patches metadata", () => {
