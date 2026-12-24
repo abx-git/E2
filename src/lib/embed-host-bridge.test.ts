@@ -191,6 +191,33 @@ describe("embed-host-bridge", () => {
     expect(state.activeViewId).toBe(detailId);
   });
 
+  it("ignores older embed-load while editor is clean (stale tab)", () => {
+    const olderAt = "2026-12-24T08:00:00.000Z";
+    const newerAt = "2026-12-24T12:00:00.000Z";
+    const olderDoc = createDefaultBoardDocument({ title: "Older disk" });
+    const newerDoc = createDefaultBoardDocument({ title: "Newer disk" });
+    const olderSnap = buildBoardSnapshot(olderDoc);
+    olderSnap.exportedAt = olderAt;
+    const newerSnap = buildBoardSnapshot(newerDoc);
+    newerSnap.exportedAt = newerAt;
+    const olderJson = stringifyExportedDocument(olderSnap);
+    const newerJson = stringifyExportedDocument(newerSnap);
+    const hostFileId = "proj/stale-tab.e2.json";
+    const bridge = createEmbedHostBridge({ allowedParentOrigins: [parentOrigin] });
+
+    bridge.handleMessage({
+      origin: parentOrigin,
+      data: { type: EMBED_LOAD_MESSAGE, json: newerJson, hostFileId, editable: true },
+    } as MessageEvent);
+    expect(useStormBoardStore.getState().title).toBe("Newer disk");
+
+    bridge.handleMessage({
+      origin: parentOrigin,
+      data: { type: EMBED_LOAD_MESSAGE, json: olderJson, hostFileId, editable: true },
+    } as MessageEvent);
+    expect(useStormBoardStore.getState().title).toBe("Newer disk");
+  });
+
   it("does not apply stale same-file embed-load after dirty flush", () => {
     const viewId = generateStormId();
     const systemId = generateStormId();

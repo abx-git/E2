@@ -18,6 +18,8 @@ export type EmbedLoadMessage = {
   hostFileId?: string;
   editable?: boolean;
   autosave?: boolean;
+  /** Monotonic per `hostFileId` when the host tracks saves (optional). */
+  revision?: number;
 };
 
 export type EmbedReadyMessage = {
@@ -31,6 +33,11 @@ export type EmbedDocumentMessage = {
   hostFileId: string;
   revision: number;
   reason: EmbedDocumentReason;
+  /**
+   * Content hash (`stableBoardStateKey`) the editor last synced from disk.
+   * Hosts should refuse the write when on-disk content no longer matches (stale tab).
+   */
+  expectedContentHash?: string;
 };
 
 export type EmbedRequestSaveMessage = {

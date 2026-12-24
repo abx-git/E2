@@ -20,8 +20,8 @@ https://abx-git.github.io/E2/embed/?embed=1&editable=1&parentOrigin=https%3A%2F%
 | `type` | Direction | Purpose |
 |--------|-----------|---------|
 | `e2/embed-ready` | child → parent | `{ hostProtocol: 1 }` — child is listening |
-| `e2/embed-load` | parent → child | `{ json, hostFileId, editable?, autosave? }` |
-| `e2/embed-document` | child → parent | `{ json, hostFileId, revision, reason: "autosave" \| "flush" }` |
+| `e2/embed-load` | parent → child | `{ json, hostFileId, editable?, autosave?, revision? }` |
+| `e2/embed-document` | child → parent | `{ json, hostFileId, revision, reason, expectedContentHash? }` |
 | `e2/embed-request-save` | parent → child | `{ hostFileId? }` — immediate export before file switch |
 | `e2/embed-save-ack` | parent → child | `{ hostFileId, ok, revision?, error? }` — after persisting to disk (`revision` should match the saved `embed-document`) |
 | `e2/embed-dirty` | child → parent | `{ hostFileId, dirty }` — optional UI hint |
@@ -32,6 +32,10 @@ https://abx-git.github.io/E2/embed/?embed=1&editable=1&parentOrigin=https%3A%2F%
 **Autosave:** ~1.5s debounce after store changes when `editable` and `autosave` are true. Working-file disk persistence stays paused.
 
 **Stale `embed-load` while dirty:** If the host posts `embed-load` for the **same** `hostFileId` while the editor has unsynced changes, the embed flushes first and waits for `embed-save-ack`. After a successful ack it **keeps** the flushed editor state and does **not** replace it with the older JSON from that load (multi-view edits such as “Create detail view” would otherwise disappear). Use a different `hostFileId` when switching files; then the pending load applies after the flush.
+
+**Stale `embed-load` while clean:** If the editor is in sync and the incoming snapshot is **older** than the newest `exportedAt` / `revision` already seen for that `hostFileId` (e.g. another tab saved via fsidx, or a background tab waking up), the child **ignores** the load so an old iframe state cannot rewind the board.
+
+**Stale tab autosave:** Each `e2/embed-document` includes `expectedContentHash` (stable board content fingerprint at last sync). The host must **reject** writes when the on-disk file content no longer matches — otherwise a lagging tab can overwrite a newer save. Optional monotonic `revision` on `embed-load` and in `embed-save-ack` strengthens ordering.
 
 ## fsidx example (sketch)
 
