@@ -1,6 +1,7 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 
 import { createEmbedHostBridge } from "@/lib/embed-host-bridge";
+import { resetEmbedHostSession } from "@/lib/embed-host-session";
 import {
   EMBED_DIRTY_MESSAGE,
   EMBED_DOCUMENT_MESSAGE,
@@ -24,6 +25,7 @@ describe("embed-host-bridge", () => {
   const posted: unknown[] = [];
 
   beforeEach(() => {
+    resetEmbedHostSession();
     posted.length = 0;
     const parent = { postMessage: (data: unknown) => posted.push(data) };
     vi.stubGlobal("window", {
@@ -216,6 +218,36 @@ describe("embed-host-bridge", () => {
       data: { type: EMBED_LOAD_MESSAGE, json: olderJson, hostFileId, editable: true },
     } as MessageEvent);
     expect(useStormBoardStore.getState().title).toBe("Newer disk");
+  });
+
+  it("ignores older embed-load after bridge dispose (session restore)", () => {
+    const olderAt = "2026-12-24T08:00:00.000Z";
+    const newerAt = "2026-12-24T12:00:00.000Z";
+    const olderDoc = createDefaultBoardDocument({ title: "Older disk" });
+    const newerDoc = createDefaultBoardDocument({ title: "Newer disk" });
+    const olderSnap = buildBoardSnapshot(olderDoc);
+    olderSnap.exportedAt = olderAt;
+    const newerSnap = buildBoardSnapshot(newerDoc);
+    newerSnap.exportedAt = newerAt;
+    const olderJson = stringifyExportedDocument(olderSnap);
+    const newerJson = stringifyExportedDocument(newerSnap);
+    const hostFileId = "proj/remount.e2.json";
+
+    const bridge = createEmbedHostBridge({ allowedParentOrigins: [parentOrigin] });
+    bridge.handleMessage({
+      origin: parentOrigin,
+      data: { type: EMBED_LOAD_MESSAGE, json: newerJson, hostFileId, editable: true },
+    } as MessageEvent);
+    expect(useStormBoardStore.getState().title).toBe("Newer disk");
+
+    bridge.dispose();
+    const bridge2 = createEmbedHostBridge({ allowedParentOrigins: [parentOrigin] });
+    bridge2.handleMessage({
+      origin: parentOrigin,
+      data: { type: EMBED_LOAD_MESSAGE, json: olderJson, hostFileId, editable: true },
+    } as MessageEvent);
+    expect(useStormBoardStore.getState().title).toBe("Newer disk");
+    bridge2.dispose();
   });
 
   it("does not apply stale same-file embed-load after dirty flush", () => {
