@@ -33,7 +33,7 @@ https://abx-git.github.io/E2/embed/?embed=1&editable=1&parentOrigin=https%3A%2F%
 
 **Stale `embed-load` while dirty:** If the host posts `embed-load` for the **same** `hostFileId` while the editor has unsynced changes, the embed flushes first and waits for `embed-save-ack`. After a successful ack it **keeps** the flushed editor state and does **not** replace it with the older JSON from that load (multi-view edits such as “Create detail view” would otherwise disappear). Use a different `hostFileId` when switching files; then the pending load applies after the flush.
 
-**Stale `embed-load` while clean:** If the editor is in sync and the incoming snapshot is **older** than the newest `exportedAt` / `revision` already seen for that `hostFileId` (e.g. another tab saved via fsidx, or a background tab waking up), the child **ignores** the load so an old iframe state cannot rewind the board.
+**Stale `embed-load` while clean:** If the editor is in sync and the incoming snapshot is **older** than the newest `exportedAt` / `revision` already seen for that `hostFileId` (e.g. another tab saved via fsidx, or a background tab waking up), the child **ignores** the load so an old iframe state cannot rewind the board. Sync metadata is kept in a module-level session so remounting the host bridge (iframe effect re-run) does not forget the newest disk generation and accept a stale follow-up `embed-load`.
 
 **Stale tab autosave:** Each `e2/embed-document` includes `expectedContentHash` (stable board content fingerprint at last sync). The host must **reject** writes when the on-disk file content no longer matches — otherwise a lagging tab can overwrite a newer save. Optional monotonic `revision` on `embed-load` and in `embed-save-ack` strengthens ordering.
 

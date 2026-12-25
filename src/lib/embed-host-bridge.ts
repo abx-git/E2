@@ -20,6 +20,11 @@ import {
 import { boardJsonFromStoreState, boardPersistKeyFromStoreState } from "@/lib/file-board-reconcile";
 import { isAllowedEmbedHostOrigin } from "@/lib/embed-host-origin";
 import { patchEmbedHostUi, resetEmbedHostUi } from "@/lib/embed-host-ui";
+import {
+  patchEmbedHostSession,
+  readEmbedHostSession,
+  resetEmbedHostSession,
+} from "@/lib/embed-host-session";
 import { setEmbedHostFlushHandler } from "@/lib/embed-host-save";
 import { useStormBoardStore } from "@/store/storm-board-store";
 
@@ -49,19 +54,31 @@ type PendingHostLoad = {
 };
 
 export function createEmbedHostBridge(opts: EmbedHostBridgeOptions): EmbedHostBridge {
-  let hostFileId: string | null = null;
-  let autosaveEnabled = false;
-  let editable = false;
+  const restored = readEmbedHostSession();
+  let hostFileId: string | null = restored.hostFileId;
+  let autosaveEnabled = restored.autosaveEnabled;
+  let editable = restored.editable;
   let revision = 0;
-  let lastSyncedPersistKey: string | null = null;
-  let lastHostExportedAt: string | null = null;
-  let lastHostRevision = 0;
+  let lastSyncedPersistKey: string | null = restored.lastSyncedPersistKey;
+  let lastHostExportedAt: string | null = restored.lastHostExportedAt;
+  let lastHostRevision = restored.lastHostRevision;
   let awaitingAckRevision: number | null = null;
   let autosaveTimer: ReturnType<typeof setTimeout> | null = null;
   let unsubscribe: (() => void) | null = null;
   let pendingHostLoad: PendingHostLoad | null = null;
   /** Set when a host load is waiting on flush-ack before replacing board state. */
   let loadBlockedOnFlushRevision: number | null = null;
+
+  const persistSession = () => {
+    patchEmbedHostSession({
+      hostFileId,
+      lastSyncedPersistKey,
+      lastHostExportedAt,
+      lastHostRevision,
+      editable,
+      autosaveEnabled,
+    });
+  };
 
   const postToParent = (payload: Record<string, unknown>) => {
     if (typeof window === "undefined") return;
@@ -142,6 +159,12 @@ export function createEmbedHostBridge(opts: EmbedHostBridgeOptions): EmbedHostBr
   const applyLoad = (load: PendingHostLoad) => {
     stopStoreWatch();
     const previousHostFileId = hostFileId;
+    if (previousHostFileId && previousHostFileId !== load.hostFileId) {
+      resetEmbedHostSession();
+      lastHostExportedAt = null;
+      lastHostRevision = 0;
+      lastSyncedPersistKey = null;
+    }
     hostFileId = load.hostFileId;
     editable = load.editable;
     autosaveEnabled = load.autosave;
@@ -168,6 +191,7 @@ export function createEmbedHostBridge(opts: EmbedHostBridgeOptions): EmbedHostBr
       syncing: false,
     });
     postDirty(false);
+    persistSession();
   };
 
   const tryApplyPendingLoadAfterFlush = () => {
@@ -213,6 +237,7 @@ export function createEmbedHostBridge(opts: EmbedHostBridgeOptions): EmbedHostBr
     lastHostExportedAt = bumpHostExportedAt(readBoardExportedAt(load.json), lastHostExportedAt);
     startStoreWatch();
     opts.onHostLoad?.({ hostFileId: load.hostFileId, editable: load.editable });
+    persistSession();
   };
 
   const handleSaveAck = (ack: { hostFileId: string; ok: boolean; revision?: number }) => {
@@ -244,6 +269,7 @@ export function createEmbedHostBridge(opts: EmbedHostBridgeOptions): EmbedHostBr
     );
     patchEmbedHostUi({ dirty: false, syncing: false });
     postDirty(false);
+    persistSession();
 
     if (pendingHostLoad && loadBlockedOnFlushRevision !== null) {
       if (
@@ -264,6 +290,19 @@ export function createEmbedHostBridge(opts: EmbedHostBridgeOptions): EmbedHostBr
   };
 
   setEmbedHostFlushHandler(requestFlush);
+
+  if (hostFileId) {
+    patchEmbedHostUi({
+      active: true,
+      hostFileId,
+      dirty: isStoreDirtyVsHost(),
+      syncing: awaitingAckRevision !== null,
+    });
+    if (editable) {
+      startStoreWatch();
+    }
+    persistSession();
+  }
 
   return {
     postReady: () => {
@@ -344,9 +383,9 @@ export function createEmbedHostBridge(opts: EmbedHostBridgeOptions): EmbedHostBr
     dispose: () => {
       setEmbedHostFlushHandler(null);
       stopStoreWatch();
-      hostFileId = null;
       pendingHostLoad = null;
       loadBlockedOnFlushRevision = null;
+      persistSession();
       resetEmbedHostUi();
     },
   };
